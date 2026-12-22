@@ -414,7 +414,13 @@ export function createCapturedFullPageTile(input: {
   );
 
   if (!isViewportCropRectVisible(viewportCropRect, input.metrics)) {
-    throw new Error("Captured tile no longer fits inside the visible viewport.");
+    const { tile, metrics } = input;
+    throw new Error(
+      "Captured tile no longer fits inside the visible viewport. " +
+      `Expected scroll (${tile.scrollX}, ${tile.scrollY}), ` +
+      `actual (${metrics.scrollX}, ${metrics.scrollY}), ` +
+      `viewport ${metrics.viewportWidth}x${metrics.viewportHeight}.`
+    );
   }
 
   return {

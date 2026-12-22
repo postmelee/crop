@@ -449,6 +449,21 @@ describe("full page capture helpers", () => {
     });
   });
 
+  it("distinguishes a snapped offset from a capture API rejection", async () => {
+    const metrics = createFullPageMetrics({
+      viewportWidth: 756, viewportHeight: 469, scrollHeight: 1407, scrollY: 375
+    });
+    const tile = createFullPageTilePlan(metrics).tiles[1];
+    expect(() => createCapturedFullPageTile({ tile, metrics, dataUrl: "unused" }))
+      .toThrow("Expected scroll (0, 469), actual (0, 375), viewport 756x469");
+    await expect(captureFullPageTiles({
+      readMetrics: () => createFullPageMetrics({ viewportWidth: 756, viewportHeight: 469 }),
+      waitForPaint: async () => {},
+      scrollTo: () => {},
+      captureVisibleTab: async () => { throw new Error("capture API rejected"); }
+    })).rejects.toThrow("capture API rejected");
+  });
+
   it("captures every tile and restores scroll, overlay visibility, and scroll behavior", async () => {
     const events: string[] = [];
     let currentScrollX = 0;
