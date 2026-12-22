@@ -18,6 +18,47 @@ import {
 } from "../../../src/shared/stitch-image";
 
 describe("full page capture helpers", () => {
+  it("plans negative RTL offsets and preserves a scrolled origin", () => {
+    const metrics = readFullPageMetrics({
+      innerWidth: 500, innerHeight: 400, scrollX: -210, scrollY: 0, devicePixelRatio: 1,
+      getComputedStyle: () => ({ direction: "rtl" }),
+      document: { documentElement: {
+        clientWidth: 500, clientHeight: 400, scrollWidth: 1230, scrollHeight: 400
+      } }
+    });
+    expect(metrics.scrollX).toBe(-210);
+    expect(createFullPageTilePlan(metrics).tiles.map(tile => tile.scrollX)).toEqual([-730, -230, 0]);
+  });
+
+  it("corrects a missed scroll once before requesting the affected tile", async () => {
+    let y = 0;
+    let attempts = 0;
+    const result = await captureFullPageTiles({
+      readMetrics: () => createFullPageMetrics({
+        viewportWidth: 300, viewportHeight: 400, scrollHeight: 800, scrollY: y
+      }),
+      waitForPaint: async () => {},
+      scrollTo: (_, top) => { y = top && ++attempts === 1 ? 300 : top; },
+      captureVisibleTab: async () => String(y)
+    });
+    expect(attempts).toBe(2);
+    expect(result.tiles.map(tile => tile.dataUrl)).toEqual(["0", "400"]);
+    expect(y).toBe(0);
+  });
+
+  it("does not stitch a tile when the viewport moves during capture", async () => {
+    let y = 0;
+    await expect(captureFullPageTiles({
+      readMetrics: () => createFullPageMetrics({
+        viewportWidth: 300, viewportHeight: 400, scrollHeight: 800, scrollY: y
+      }),
+      waitForPaint: async () => {},
+      scrollTo: (_, top) => { y = top; },
+      captureVisibleTab: async () => { y++; return "drift"; }
+    })).rejects.toThrow("Viewport changed");
+    expect(y).toBe(0);
+  });
+
   it("reads full page metrics from document and body dimensions", () => {
     const metrics = readFullPageMetrics({
       innerWidth: 320,
