@@ -85,6 +85,7 @@ export interface FullPageCaptureLoopResult {
 }
 
 export interface FullPageCaptureLoopOptions {
+  readonly signal?: AbortSignal;
   readonly captureVisibleTab: () => Promise<string>;
   readonly readMetrics?: () => FullPageMetrics;
   readonly scrollTo?: (x: number, y: number) => void | Promise<void>;
@@ -336,6 +337,7 @@ async function captureTiles(
   const readMetrics = options.readMetrics ?? readFullPageMetrics;
   const scrollTo = options.scrollTo ?? defaultScrollTo;
   const waitForPaint = options.waitForPaint ?? waitForNextPaint;
+  options.signal?.throwIfAborted();
   const initialMetrics = readMetrics();
   const plan = createTilePlan(initialMetrics);
   const tiles: CapturedFullPageTile[] = [];
@@ -348,9 +350,11 @@ async function captureTiles(
     for (let index = 0; index < plan.tiles.length; index += 1) {
       const tile = plan.tiles[index];
 
+      options.signal?.throwIfAborted();
       await scrollTo(tile.scrollX, tile.scrollY);
       await waitForPaint();
 
+      options.signal?.throwIfAborted();
       if (options.beforeCaptureTile) {
         await options.beforeCaptureTile(tile, index);
         await waitForPaint();
@@ -364,7 +368,9 @@ async function captureTiles(
           await waitForPaint();
         }
 
+        options.signal?.throwIfAborted();
         dataUrl = await options.captureVisibleTab();
+        options.signal?.throwIfAborted();
       } finally {
         if (options.setOverlayHidden) {
           options.setOverlayHidden(false);
@@ -377,6 +383,7 @@ async function captureTiles(
         }
       }
 
+      options.signal?.throwIfAborted();
       tiles.push(
         createCapturedFullPageTile({
           tile,
