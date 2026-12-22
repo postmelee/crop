@@ -260,9 +260,19 @@ describe("getBestRectForElement", () => {
     ).toEqual(rectFromEdges(40, 40, 160, 90));
   });
 
-  it("records the height-only rejection at the exact width limit", () => {
-    const target = fixtureElement("section", rectFromEdges(0, -300, 1000, 900));
-    expect(getBestRectForElement(asElement(target), { windowDimensions: viewport })).toBeNull();
+  it.each([
+    [-300, 900],
+    [-700, 500],
+    [100, 1300]
+  ])("keeps the full height from %i to %i at the width limit", (top, bottom) => {
+    const rect = rectFromEdges(0, top, 1000, bottom);
+    const target = fixtureElement("section", rect);
+    expect(getBestRectForElement(asElement(target), { windowDimensions: viewport })).toEqual(rect);
+  });
+
+  it("does not turn empty page background into a document-wide selection", () => {
+    const body = fixtureElement("body", rectFromEdges(0, 0, 800, 4500));
+    expect(getBestRectForElement(asElement(body), { windowDimensions: viewport })).toBeNull();
   });
 
   it("rejects a tall element one pixel beyond the width limit", () => {
