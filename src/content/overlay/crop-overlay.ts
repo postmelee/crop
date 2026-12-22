@@ -267,6 +267,8 @@ export function mountCropOverlay(): void {
     return;
   }
 
+  // A quick second capture must not include the previous completion toast.
+  document.getElementById(TOAST_ROOT_ID)?.remove();
   const host = document.createElement("div");
   host.id = ROOT_ID;
   host.setAttribute(ROOT_ATTRIBUTE, "true");
@@ -294,12 +296,14 @@ export function mountCropOverlay(): void {
   let previewCaptureResult: CropCapturePipelineResult | null = null;
   let restorePageChrome: Array<() => void> | undefined;
 
+  let parentObserver: MutationObserver | undefined;
   const removeOverlay = (): void => {
     if (overlayRemoved) {
       return;
     }
 
     overlayRemoved = true;
+    parentObserver?.disconnect();
     captureLifetime.abort();
     window.removeEventListener("keydown", handleKeyDown, true);
     window.removeEventListener("pointerdown", handlePointerDown, true);
@@ -1753,6 +1757,21 @@ export function mountCropOverlay(): void {
   template = createCropOverlayTemplate(shadowRoot);
   host.tabIndex = -1;
   showOverlayHost(host);
+  const parent = host.parentElement;
+  if (parent && parent !== document.documentElement) {
+    // A site can dismiss or unmount its menu while our window listeners are active.
+    const checkParent = (): void => {
+      if (!host.isConnected || !(parent instanceof HTMLDialogElement
+        ? parent.open
+        : parent.matches(":popover-open"))) {
+        removeOverlay();
+      }
+    };
+    parentObserver = new MutationObserver(checkParent);
+    parentObserver.observe(document.documentElement, { childList: true, subtree: true });
+    parent.addEventListener("close", checkParent, { signal: captureLifetime.signal });
+    parent.addEventListener("toggle", checkParent, { signal: captureLifetime.signal });
+  }
   host.focus({ preventScroll: true });
   renderOverlayState();
   window.addEventListener("keydown", handleKeyDown, true);
