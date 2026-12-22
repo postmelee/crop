@@ -260,6 +260,23 @@ describe("getBestRectForElement", () => {
     ).toEqual(rectFromEdges(40, 40, 160, 90));
   });
 
+  it("records the height-only rejection at the exact width limit", () => {
+    const target = fixtureElement("section", rectFromEdges(0, -300, 1000, 900));
+    expect(getBestRectForElement(asElement(target), { windowDimensions: viewport })).toBeNull();
+  });
+
+  it("rejects a tall element one pixel beyond the width limit", () => {
+    const target = fixtureElement("section", rectFromEdges(0, -300, 1001, 900));
+    expect(getBestRectForElement(asElement(target), { windowDimensions: viewport })).toBeNull();
+  });
+
+  it("keeps a usable short child when considering a tall narrow parent", () => {
+    const parent = fixtureElement("section", rectFromEdges(0, 0, 600, 1500));
+    const child = parent.append(fixtureElement("div", rectFromEdges(10, 20, 90, 40)));
+    expect(getBestRectForElement(asElement(child), { windowDimensions: viewport }))
+      .toEqual(rectFromEdges(10, 20, 90, 40));
+  });
+
   it("rejects the initial element when it is larger than thresholds", () => {
     const target = fixtureElement("main", rectFromEdges(0, 0, 1600, 1200));
 
