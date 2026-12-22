@@ -391,16 +391,13 @@ async function captureTiles(
         }
       }
 
-      const after = readMetrics();
-      if (
-        measured.scrollX !== after.scrollX || measured.scrollY !== after.scrollY ||
-        measured.viewportWidth !== after.viewportWidth || measured.viewportHeight !== after.viewportHeight ||
-        measured.captureViewportCssSize.clientWidth !== after.captureViewportCssSize.clientWidth ||
-        measured.captureViewportCssSize.clientHeight !== after.captureViewportCssSize.clientHeight
-      ) {
-        throw new Error("Viewport changed during tile capture.");
-      }
-      tiles.push(createCapturedFullPageTile({ tile, dataUrl, metrics: measured }));
+      tiles.push(
+        createCapturedFullPageTile({
+          tile,
+          dataUrl,
+          metrics: verifyCaptureMetrics(measured, readMetrics())
+        })
+      );
     }
 
     return {
@@ -434,6 +431,18 @@ export function createCapturedFullPageTile(input: {
     destinationCssRect: input.tile.destinationCssRect,
     captureViewportCssSize: input.metrics.captureViewportCssSize
   };
+}
+
+function verifyCaptureMetrics(before: FullPageMetrics, after: FullPageMetrics): FullPageMetrics {
+  if (
+    before.scrollX !== after.scrollX || before.scrollY !== after.scrollY ||
+    before.viewportWidth !== after.viewportWidth || before.viewportHeight !== after.viewportHeight ||
+    before.captureViewportCssSize.clientWidth !== after.captureViewportCssSize.clientWidth ||
+    before.captureViewportCssSize.clientHeight !== after.captureViewportCssSize.clientHeight
+  ) {
+    throw new Error("Viewport changed during tile capture.");
+  }
+  return before;
 }
 
 function getTileCropRect(tile: FullPageTile, metrics: FullPageMetrics): CropRect {
