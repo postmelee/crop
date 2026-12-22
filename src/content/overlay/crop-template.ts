@@ -25,6 +25,8 @@ type CropActionName = "copy" | "save" | "cancel" | "retry";
 
 export interface CropOverlayTemplate {
   readonly panel: HTMLElement;
+  readonly modeError: HTMLElement;
+  readonly modeStatus: HTMLElement;
   readonly highlight: HTMLElement;
   readonly selectionControls: CropSelectionControlsTemplate;
   readonly actions: HTMLElement;
@@ -72,6 +74,17 @@ export function createCropOverlayTemplate(shadowRoot: ShadowRoot): CropOverlayTe
     label: getCropMessage("modeFullPage"),
     mode: "full-page"
   });
+
+  const modeError = document.createElement("div");
+  modeError.className = "crop-mode-error";
+  modeError.hidden = true;
+  const modeStatus = document.createElement("span");
+  modeStatus.setAttribute("role", "alert");
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.dataset.cropAction = "retry";
+  retry.textContent = getCropMessage("actionRetry");
+  modeError.append(modeStatus, retry);
 
   const prompt = document.createElement("div");
   prompt.className = "crop-prompt";
@@ -126,11 +139,12 @@ export function createCropOverlayTemplate(shadowRoot: ShadowRoot): CropOverlayTe
     prompt,
     actions,
     preview.container,
+    modeError,
     panel
   );
   shadowRoot.append(style, shell);
 
-  return { panel, highlight, selectionControls, actions, actionStatus, prompt, preview, selectionMask };
+  return { panel, modeError, modeStatus, highlight, selectionControls, actions, actionStatus, prompt, preview, selectionMask };
 }
 
 export interface CropSelectionMaskTemplate {

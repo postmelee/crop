@@ -769,6 +769,35 @@
   display: none;
 }
 
+.crop-mode-error:not([hidden]) {
+  position: fixed;
+  top: 120px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(360px, calc(100vw - 44px));
+  padding: 12px;
+  border-radius: 6px;
+  background: #262b33;
+  color: white;
+  font-size: 14px;
+  pointer-events: auto;
+  cursor: auto;
+  z-index: var(--crop-layer-highest);
+}
+
+.crop-mode-error button {
+  flex: none;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #5abad7;
+  color: #15141a;
+  font: inherit;
+  cursor: pointer;
+}
+
 .crop-mode-toolbar {
   position: fixed;
   top: 8px;

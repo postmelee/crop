@@ -429,6 +429,11 @@ export function mountCropOverlay(): void {
   };
 
   const handlePointerDown = (event: PointerEvent): void => {
+    if (pendingCapture) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     if (event.button !== 0) {
       return;
     }
@@ -595,6 +600,11 @@ export function mountCropOverlay(): void {
   };
 
   const handleClick = (event: MouseEvent): void => {
+    if (pendingCapture) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const action = getCropActionFromEvent(event);
 
     if (action) {
@@ -604,7 +614,7 @@ export function mountCropOverlay(): void {
       if (action === "cancel") {
         requestClose();
       } else if (action === "retry") {
-        if (previewCaptureResult?.mode === "visible") {
+        if (selectedCaptureMode === "visible") {
           startVisibleViewportPreview();
         } else {
           startFullPagePreview();
@@ -694,6 +704,15 @@ export function mountCropOverlay(): void {
     }
   };
 
+  const recordModeFailure = (error: unknown): void => {
+    host.dataset.cropCaptureStatus = "error";
+    host.dataset.cropCaptureError = formatCaptureError(error);
+    if (template) {
+      template.modeStatus.textContent = getCropMessage("captureFailureRetryHint");
+      template.modeError.hidden = false;
+    }
+  };
+
   const startVisibleViewportPreview = (): void => {
     if (pendingCapture) {
       return;
@@ -725,7 +744,7 @@ export function mountCropOverlay(): void {
           return;
         }
 
-        recordCaptureFailure(error, "copy");
+        recordModeFailure(error);
         console.warn(`[crop] Failed to capture visible viewport: ${formatCaptureError(error)}.`);
       })
       .finally(() => {
@@ -769,8 +788,7 @@ export function mountCropOverlay(): void {
           return;
         }
 
-        selectedCaptureMode = "visible";
-        recordCaptureFailure(error, "copy");
+        recordModeFailure(error);
         console.warn(`[crop] Failed to capture full page: ${formatCaptureError(error)}.`);
       })
       .finally(() => {
@@ -788,9 +806,15 @@ export function mountCropOverlay(): void {
       return;
     }
 
+    if (action === "copy" && !canCopyImage()) {
+      setActionStatus(getCropMessage("clipboardUnavailable"), action);
+      return;
+    }
+
     const selectedRect = overlayState.selectedRect;
     pendingCapture = true;
     setActionStatus(null);
+    host.dataset.cropCaptureStatus = "pending";
     setCapturePending(true);
 
     void performCaptureAction(action, selectedRect)
@@ -799,7 +823,13 @@ export function mountCropOverlay(): void {
           return;
         }
 
-        recordCaptureFailure(error, action);
+        if (host.dataset.cropCaptureStatus === "pending") {
+          host.dataset.cropCaptureStatus = "error";
+          host.dataset.cropCaptureError = formatCaptureError(error);
+          setActionStatus(getCropMessage("captureFailureRetryHint"));
+        } else {
+          recordCaptureFailure(error, action);
+        }
         console.warn(`[crop] Failed to ${action} selected area: ${formatCaptureError(error)}.`);
       })
       .finally(() => {
@@ -855,6 +885,10 @@ export function mountCropOverlay(): void {
       return;
     }
 
+    if (action === "copy" && !canCopyImage()) {
+      setPreviewStatus(getCropMessage("clipboardUnavailable"), action);
+      return;
+    }
     pendingCapture = true;
     setPreviewStatus(null);
     setPreviewPending(true);
@@ -1322,6 +1356,11 @@ export function mountCropOverlay(): void {
 
   const setModeCapturePending = (isPending: boolean): void => {
     if (isPending) {
+      if (template) {
+        template.modeError.hidden = true;
+      }
+      delete host.dataset.cropCaptureError;
+      delete host.dataset.cropCaptureStatus;
       host.dataset.cropModeCapturePending = "true";
       return;
     }
@@ -1499,6 +1538,9 @@ export function mountCropOverlay(): void {
 
     if (template) {
       const windowDimensions = readWindowDimensions();
+      if (overlayState.selectedRect || overlayState.status === "draggingReady") {
+        template.modeError.hidden = true;
+      }
       if (overlayState.selectedRect) {
         const { scrollWidth, scrollHeight, clientWidth } = windowDimensions;
         const left = getComputedStyle(document.documentElement).direction === "rtl"
@@ -1818,6 +1860,7 @@ function isCropOverlayEvent(event: Event, host: HTMLElement): boolean {
     }
 
     return (
+      eventTarget.classList.contains("crop-mode-error") ||
       eventTarget.classList.contains("crop-actions") ||
       eventTarget.classList.contains("crop-action-group") ||
       eventTarget.classList.contains("crop-action-status") ||
@@ -2087,6 +2130,10 @@ function focusFirefoxReferenceActionButton(template: CropOverlayTemplate): void 
 
   copyButton.dataset.cropFocusVisible = "true";
   copyButton.focus({ preventScroll: true });
+}
+
+function canCopyImage(): boolean {
+  return typeof navigator.clipboard?.write === "function" && typeof ClipboardItem === "function";
 }
 
 function getCaptureFailureMessage(action: CaptureAction): string {

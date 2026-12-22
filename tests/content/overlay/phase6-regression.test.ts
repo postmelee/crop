@@ -104,6 +104,8 @@ const overlayI18nMessageKeys = [
   "resizeDirectionSouthEast",
   "resizeDirectionSouthWest",
   "copySuccessToast",
+  "clipboardUnavailable",
+  "captureFailureRetryHint",
   "copyFailureSaveHint",
   "saveFailureRetryHint"
 ] as const;
@@ -590,6 +592,13 @@ describe("Phase 6 overlay regression coverage", () => {
       expect(koMessage).toBeTruthy();
       expect(overlaySource).not.toContain(JSON.stringify(koMessage));
     }
+  });
+
+  it("offers retry outside the selection toolbar for failed previews", () => {
+    expect(overlayTemplate).toContain('modeStatus.setAttribute("role", "alert")');
+    expect(overlayTemplate).toContain("modeError.append(modeStatus, retry)");
+    expect(overlayRuntime).toContain("template.modeError.hidden = false");
+    expect(overlayRuntime).toContain('if (selectedCaptureMode === "visible")');
   });
 
   it("keeps the copy completion notification Firefox-like and omits it for save", () => {
