@@ -717,12 +717,16 @@ describe("full page capture helpers", () => {
   it.each(["before", "during"])("aborts %s capture and restores the original position", async (when) => {
     const controller = new AbortController();
     const events: string[] = [];
+    let scrollY = 20;
     await expect(captureFullPageTiles({
       signal: controller.signal,
       readMetrics: () => createFullPageMetrics({
-        viewportWidth: 100, viewportHeight: 100, scrollHeight: 450, scrollY: 20
+        viewportWidth: 100, viewportHeight: 100, scrollHeight: 450, scrollY
       }),
-      scrollTo: (_, y) => { events.push("scroll " + y); },
+      scrollTo: (_, y) => {
+        scrollY = y;
+        events.push("scroll " + y);
+      },
       waitForPaint: async () => {},
       beforeCaptureTile: () => { if (when === "before") controller.abort(); },
       captureVisibleTab: async () => {

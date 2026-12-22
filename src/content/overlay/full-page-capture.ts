@@ -335,7 +335,11 @@ async function captureTiles(
   createTilePlan: (metrics: FullPageMetrics) => FullPageTilePlan
 ): Promise<FullPageCaptureLoopResult> {
   const readMetrics = options.readMetrics ?? readFullPageMetrics;
-  const scrollTo = options.scrollTo ?? defaultScrollTo;
+  const move = options.scrollTo ?? defaultScrollTo;
+  const scrollTo = (x: number, y: number) => {
+    options.signal?.throwIfAborted();
+    return move(x, y);
+  };
   const waitForPaint = options.waitForPaint ?? waitForNextPaint;
   options.signal?.throwIfAborted();
   const initialMetrics = readMetrics();
@@ -350,7 +354,6 @@ async function captureTiles(
     for (let index = 0; index < plan.tiles.length; index += 1) {
       const tile = plan.tiles[index];
 
-      options.signal?.throwIfAborted();
       await scrollTo(tile.scrollX, tile.scrollY);
       await waitForPaint();
 
@@ -399,7 +402,8 @@ async function captureTiles(
     };
   } finally {
     try {
-      await scrollTo(initialMetrics.scrollX, initialMetrics.scrollY);
+      // Restoration must still run when the capture signal is aborted.
+      await move(initialMetrics.scrollX, initialMetrics.scrollY);
       await waitForPaint();
     } finally {
       options.setScrollBehaviorDisabled?.(false);

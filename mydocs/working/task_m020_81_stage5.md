@@ -12,6 +12,8 @@
 
 - `src/content/overlay/crop-overlay.ts`
 
+- [Stage 5.1] `src/content/overlay/full-page-capture.ts`와 `tests/content/overlay/full-page-capture.test.ts`에서 보정 스크롤에도 취소 검사를 적용하고 모의 스크롤 위치를 갱신했다.
+
 ## 본문 변경 정도 / 본문 무손실 여부
 
 확장 권한과 공식 문서는 유지했다.
@@ -28,6 +30,8 @@ git diff --check
 
 - 테스트 결과 `Tests  236 passed`. 타입 검사, 빌드, 공백 검사 통과.
 - Chrome 156에서 레이어 5종, 취소·재실행, iframe, 모드별 실패·재시도, HTTP 대체 저장, 모달 외부 종료가 통과했다. 테스트용 Clipboard.write에서 선택 145×115와 전체 756×1200 PNG를 디코딩했다. 권한 변경이 없다.
+
+- [Stage 5.1] #79의 이동 검사를 합친 첫 실행에서 취소 테스트 2건이 모의 위치 불일치로 실패했다. 보정 후 통합 248개가 통과했다. 스냅 문서에서 Esc 후 469 → 0 복귀, #66 모의 iframe 두 PNG의 픽셀 일치, ZIP 13개 파일 검증까지 확인했다.
 
 ## 잔여 위험
 
