@@ -20,6 +20,7 @@ import {
 } from "./positioning";
 import { getEdgeScrollDelta, getEdgeScrollPagePoint } from "./edge-scroll";
 import {
+  constrainSelection,
   getSelectionKeyboardAdjustment,
   getSelectionInteractionAtPoint,
   isSelectionResizeHandle,
@@ -36,6 +37,7 @@ import {
 } from "./full-page-capture";
 import {
   intersectRects,
+  rectFromEdges,
   pageRectToViewportRect,
   readWindowDimensions,
   viewportRectToPageRect,
@@ -378,7 +380,7 @@ export function mountCropOverlay(): void {
       type: "selectionKeyboardAdjust",
       adjustment: keyboardAdjustment
     });
-    renderOverlayState();
+    renderOverlayState(keyboardAdjustment.type === "move");
   };
 
   const handlePointerMove = (event: PointerEvent): void => {
@@ -1489,7 +1491,7 @@ export function mountCropOverlay(): void {
     }
   };
 
-  const renderOverlayState = (): void => {
+  const renderOverlayState = (moving = overlayState.status === "moving"): void => {
     const previousStatus = previousRenderedStatus;
     previousRenderedStatus = overlayState.status;
     host.setAttribute("data-crop-state", overlayState.status);
@@ -1497,6 +1499,14 @@ export function mountCropOverlay(): void {
 
     if (template) {
       const windowDimensions = readWindowDimensions();
+      if (overlayState.selectedRect) {
+        const { scrollWidth, scrollHeight, clientWidth } = windowDimensions;
+        const left = getComputedStyle(document.documentElement).direction === "rtl"
+          ? clientWidth - scrollWidth : 0;
+        const bounds = rectFromEdges(left, 0, left + scrollWidth, scrollHeight);
+        const selectedRect = constrainSelection(overlayState.selectedRect, bounds, moving);
+        overlayState = { ...overlayState, selectedRect };
+      }
       // Only the document-sized mask moves. The toolbar remains in viewport coordinates.
       applyDocumentOverlayPresentation(template.selectionMask.container, {
         scrollMinX: -windowDimensions.scrollX,

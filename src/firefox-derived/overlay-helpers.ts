@@ -3,6 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import {
+  intersectRects,
   normalizeRect,
   rectFromEdges,
   type RectLike,
@@ -231,10 +232,10 @@ export function projectPointIntoIframeViewport(
     return null;
   }
 
-  const origin = getIframeViewportOrigin(iframe, frameRect);
+  const frame = getIframeGeometry(iframe, frameRect);
   return {
-    x: parentViewportX - origin.x,
-    y: parentViewportY - origin.y
+    x: (parentViewportX - frame.x) / frame.scaleX,
+    y: (parentViewportY - frame.y) / frame.scaleY
   };
 }
 
@@ -247,14 +248,17 @@ export function projectIframeViewportRectToParentViewport(
     return null;
   }
 
-  const origin = getIframeViewportOrigin(iframe, frameRect);
-  const rect = normalizeRect(iframeViewportRect);
+  const frame = getIframeGeometry(iframe, frameRect);
+  const rect = intersectRects(iframeViewportRect, rectFromEdges(0, 0, frame.width, frame.height));
+  if (!rect) {
+    return null;
+  }
 
   return rectFromEdges(
-    origin.x + rect.left,
-    origin.y + rect.top,
-    origin.x + rect.right,
-    origin.y + rect.bottom
+    frame.x + rect.left * frame.scaleX,
+    frame.y + rect.top * frame.scaleY,
+    frame.x + rect.right * frame.scaleX,
+    frame.y + rect.bottom * frame.scaleY
   );
 }
 
@@ -298,9 +302,7 @@ function getIframeHitTestResult(
 
   const rect = projectIframeViewportRectToParentViewport(iframe, childRect);
   if (!rect) {
-    return childHit.unsupportedReason
-      ? { element: childHit.element, rect: null, unsupportedReason: childHit.unsupportedReason }
-      : { element: childHit.element, rect: null };
+    return createIframeFallback(iframe);
   }
 
   return childHit.unsupportedReason
@@ -408,19 +410,18 @@ function getBoundingClientRect(element: Element): ViewportRect | null {
   return normalizeRect(rect);
 }
 
-function getIframeViewportOrigin(iframe: Element, frameRect: ViewportRect): IframeViewportPoint {
+function getIframeGeometry(iframe: Element, rect: ViewportRect) {
+  const element = iframe as HTMLElement;
+  const scaleX = element.offsetWidth && rect.width ? rect.width / element.offsetWidth : 1;
+  const scaleY = element.offsetHeight && rect.height ? rect.height / element.offsetHeight : 1;
   return {
-    x: frameRect.left + readElementClientOffset(iframe, "clientLeft"),
-    y: frameRect.top + readElementClientOffset(iframe, "clientTop")
+    x: rect.left + element.clientLeft * scaleX,
+    y: rect.top + element.clientTop * scaleY,
+    scaleX,
+    scaleY,
+    width: element.clientWidth ?? rect.width,
+    height: element.clientHeight ?? rect.height
   };
-}
-
-function readElementClientOffset(
-  element: Element,
-  property: "clientLeft" | "clientTop"
-): number {
-  const value = (element as HTMLElement)[property];
-  return Number.isFinite(value) ? value : 0;
 }
 
 function unionRects(first: ViewportRect, second: ViewportRect): ViewportRect {
