@@ -146,5 +146,50 @@
   "saveFailureRetryHint": {
     "message": "Save failed. Try again.",
     "description": "Status message shown when save fails."
+  },
+  "maskTitle": {
+    "message": "Redact"
+  },
+  "maskBlur": {
+    "message": "Blur"
+  },
+  "maskStrength": {
+    "message": "Blur radius"
+  },
+  "maskContent": {
+    "message": "Hide content"
+  },
+  "maskElement": {
+    "message": "Hide element"
+  },
+  "maskSolid": {
+    "message": "Solid color"
+  },
+  "maskBlack": {
+    "message": "Black"
+  },
+  "maskWhite": {
+    "message": "White"
+  },
+  "maskDone": {
+    "message": "Done"
+  },
+  "maskUndo": {
+    "message": "Undo"
+  },
+  "maskRedo": {
+    "message": "Redo"
+  },
+  "maskReset": {
+    "message": "Clear"
+  },
+  "maskHint": {
+    "message": "Click or drag. Click again to remove. Use solid color for sensitive data."
+  },
+  "maskDomHint": {
+    "message": "Click an element. Alt-click for its parent. Use solid color for sensitive data."
+  },
+  "maskChanged": {
+    "message": "Cannot verify a mask. Clear and reselect the targets."
   }
 }

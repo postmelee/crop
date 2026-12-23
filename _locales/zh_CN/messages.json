@@ -146,5 +146,50 @@
   "saveFailureRetryHint": {
     "message": "保存失败。请重试。",
     "description": "Status message shown when save fails."
+  },
+  "maskTitle": {
+    "message": "遮盖"
+  },
+  "maskBlur": {
+    "message": "模糊"
+  },
+  "maskStrength": {
+    "message": "模糊强度"
+  },
+  "maskContent": {
+    "message": "隐藏内容"
+  },
+  "maskElement": {
+    "message": "隐藏元素"
+  },
+  "maskSolid": {
+    "message": "纯色"
+  },
+  "maskBlack": {
+    "message": "黑色"
+  },
+  "maskWhite": {
+    "message": "白色"
+  },
+  "maskDone": {
+    "message": "完成"
+  },
+  "maskUndo": {
+    "message": "撤销"
+  },
+  "maskRedo": {
+    "message": "重做"
+  },
+  "maskReset": {
+    "message": "清空"
+  },
+  "maskHint": {
+    "message": "点击或拖动，再次点击可取消。敏感信息请用纯色遮盖。"
+  },
+  "maskDomHint": {
+    "message": "点击元素，按住 Alt 点击可选择父元素。敏感信息请用纯色遮盖。"
+  },
+  "maskChanged": {
+    "message": "无法验证遮盖区域。请清空后重新选择。"
   }
 }

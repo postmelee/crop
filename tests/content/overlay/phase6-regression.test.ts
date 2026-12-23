@@ -831,7 +831,7 @@ describe("Phase 6 overlay regression coverage", () => {
     const previewActionBlock = overlayRuntime.slice(previewActionStart, previewActionEnd);
 
     expect(previewActionBlock).toContain("writePngDataUrlToClipboard(result.dataUrl)");
-    expect(previewActionBlock).toContain("requestPngDownload(result.dataUrl, document.title)");
+    expect(previewActionBlock).toContain("requestPngDownload(result.dataUrl, masks.masks.length ? \"\" : document.title)");
     expect(previewActionBlock).not.toContain("previewModel");
     expect(previewActionBlock).not.toContain("template.preview");
   });

@@ -146,5 +146,50 @@
   "saveFailureRetryHint": {
     "message": "저장 실패. 다시 시도하세요.",
     "description": "Status message shown when save fails."
+  },
+  "maskTitle": {
+    "message": "가리기"
+  },
+  "maskBlur": {
+    "message": "블러"
+  },
+  "maskStrength": {
+    "message": "블러 강도"
+  },
+  "maskContent": {
+    "message": "내용 숨기기"
+  },
+  "maskElement": {
+    "message": "요소 숨기기"
+  },
+  "maskSolid": {
+    "message": "색상 가리기"
+  },
+  "maskBlack": {
+    "message": "검정"
+  },
+  "maskWhite": {
+    "message": "흰색"
+  },
+  "maskDone": {
+    "message": "완료"
+  },
+  "maskUndo": {
+    "message": "실행 취소"
+  },
+  "maskRedo": {
+    "message": "다시 실행"
+  },
+  "maskReset": {
+    "message": "초기화"
+  },
+  "maskHint": {
+    "message": "클릭하거나 드래그하세요. 다시 클릭하면 해제됩니다. 민감정보에는 색상 가리기를 사용하세요."
+  },
+  "maskDomHint": {
+    "message": "요소를 클릭하세요. Alt 키와 함께 누르면 부모를 선택합니다. 민감정보에는 색상 가리기를 사용하세요."
+  },
+  "maskChanged": {
+    "message": "가린 영역을 확인할 수 없습니다. 초기화 후 다시 선택하세요."
   }
 }

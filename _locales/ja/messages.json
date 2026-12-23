@@ -146,5 +146,50 @@
   "saveFailureRetryHint": {
     "message": "保存に失敗しました。もう一度お試しください。",
     "description": "Status message shown when save fails."
+  },
+  "maskTitle": {
+    "message": "マスク"
+  },
+  "maskBlur": {
+    "message": "ぼかし"
+  },
+  "maskStrength": {
+    "message": "ぼかしの強さ"
+  },
+  "maskContent": {
+    "message": "内容を隠す"
+  },
+  "maskElement": {
+    "message": "要素を隠す"
+  },
+  "maskSolid": {
+    "message": "塗りつぶし"
+  },
+  "maskBlack": {
+    "message": "黒"
+  },
+  "maskWhite": {
+    "message": "白"
+  },
+  "maskDone": {
+    "message": "完了"
+  },
+  "maskUndo": {
+    "message": "元に戻す"
+  },
+  "maskRedo": {
+    "message": "やり直す"
+  },
+  "maskReset": {
+    "message": "クリア"
+  },
+  "maskHint": {
+    "message": "クリックまたはドラッグ。再クリックで解除。機密情報には塗りつぶしを使用してください。"
+  },
+  "maskDomHint": {
+    "message": "要素をクリック。Alt＋クリックで親を選択。機密情報には塗りつぶしを使用してください。"
+  },
+  "maskChanged": {
+    "message": "マスクを確認できません。クリアして再選択してください。"
   }
 }
