@@ -1,0 +1,49 @@
+# Task #85 구현계획서
+[수행계획서](task_m020_85.md) · [GitHub #85](https://github.com/postmelee/crop/issues/85) · M020
+
+## 단계 개요
+모델과 픽셀 처리 → 오버레이 연결 → 통합 검증 순서로 진행한다.
+
+## 문서 위치 확인
+기존 루트 README와 PRIVACY.md, mydocs의 plans, working, report, orders 경로가 계획과 일치한다.
+
+## Stage 1 — 가리기 모델과 픽셀 처리
+### 산출물
+src/shared/redaction.ts, tests/shared/redaction.test.ts, mydocs/working/task_m020_85_stage1.md
+### 변경 내용
+이력 및 사각형 좌표 변환, 블러와 불투명 색상 처리를 구현한다.
+### 검증
+npm run typecheck, npm test, npm run build, git diff --check
+### 커밋
+Task #85 Stage 1: 가리기 모델과 픽셀 처리
+
+## Stage 2 — 편집 UI와 캡처 연동
+### 산출물
+src/content/overlay, _locales, tests/content, mydocs/working/task_m020_85_stage2.md
+### 변경 내용
+다중 선택과 단축키, 스타일 복원, 타일별 적용과 파일명 보호를 연결한다.
+### 검증
+npm run typecheck, npm test, npm run build, git diff --check
+### 커밋
+Task #85 Stage 2: 편집 UI와 캡처 연동
+
+## Stage 3 — 버전과 통합 검증
+### 산출물
+manifest.json, package*.json, README 언어별 파일, PRIVACY.md, tests/fixtures, mydocs/working/task_m020_85_stage3.md
+### 변경 내용
+v0.2.0으로 맞추고 Chrome에서 네 방식의 결과와 복원을 확인한다.
+### 검증
+npm run typecheck, npm test, npm run build, git diff --check, npm run package:cws, npm run verify:cws
+### 커밋
+Task #85 Stage 3: 버전과 통합 검증
+
+## 검증
+가림 전후의 픽셀, 배치와 기존 동작을 비교한다. 권한과 외부 통신은 유지한다.
+## 커밋
+단계별 보고서와 해당 변경을 묶는다.
+## 단계 의존성
+각 단계를 검증한 뒤 다음 단계로 진행한다.
+## 위험과 대응
+편집 표시가 저장되지 않도록 가림 처리와 도구 표시를 분리한다. DOM이 없는 사각형에는 블러와 단색을 지원한다.
+## 승인 요청 사항
+PR까지 일괄 승인 범위에 속한다.
