@@ -59,7 +59,7 @@ selecting. **Hide content** keeps backgrounds and borders. **Hide element**
 leaves the space empty. **Solid color** paints black or white. Blur and solid
 color also work on dragged rectangles fixed to the document.
 
-Mix styles, undo, redo or clear. Use ↕ to move the toolbar. Choose **Done** or
+Mix styles, undo, redo or clear. Use ↕ to move the toolbar. Choose **Back to capture** or
 press `H` to apply, or `Esc` to discard this edit. Capture as usual. Redacted
 downloads use a timestamp instead of the page title.
 

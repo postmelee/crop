@@ -175,7 +175,7 @@
     "message": "흰색"
   },
   "maskDone": {
-    "message": "완료"
+    "message": "캡처로 돌아가기"
   },
   "maskUndo": {
     "message": "실행 취소"
@@ -184,15 +184,54 @@
     "message": "다시 실행"
   },
   "maskReset": {
-    "message": "초기화"
+    "message": "모두 지우기"
   },
   "maskHint": {
-    "message": "클릭하거나 드래그하세요. 다시 클릭하면 해제됩니다. 민감정보에는 색상 가리기를 사용하세요."
+    "message": "요소를 클릭하거나 범위를 드래그하세요."
   },
   "maskDomHint": {
-    "message": "요소를 클릭하세요. Alt 키와 함께 누르면 부모를 선택합니다. 민감정보에는 색상 가리기를 사용하세요."
+    "message": "요소를 클릭하세요. $key$ + 클릭으로 바깥 요소를 선택해요.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
   },
   "maskChanged": {
-    "message": "가린 영역을 확인할 수 없습니다. 초기화 후 다시 선택하세요."
+    "message": "가린 영역을 확인할 수 없습니다. 모두 지우고 다시 선택하세요."
+  },
+  "maskCount": {
+    "message": "가린 곳 $count$개",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "maskRemove": {
+    "message": "다시 클릭하면 가리기가 해제돼요."
+  },
+  "maskBlurDetail": {
+    "message": "흐리게 표시"
+  },
+  "maskContentDetail": {
+    "message": "배경과 테두리 유지"
+  },
+  "maskElementDetail": {
+    "message": "빈자리만 유지"
+  },
+  "maskSolidDetail": {
+    "message": "민감정보에 권장"
+  },
+  "maskNext": {
+    "message": "다음 선택에 적용"
+  },
+  "maskDiscard": {
+    "message": "이번 편집 취소"
+  },
+  "maskDragError": {
+    "message": "범위를 드래그하려면 블러나 색상 가리기를 선택하세요."
   }
 }

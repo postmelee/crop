@@ -175,7 +175,7 @@
     "message": "白色"
   },
   "maskDone": {
-    "message": "完成"
+    "message": "返回截图"
   },
   "maskUndo": {
     "message": "撤销"
@@ -184,15 +184,54 @@
     "message": "重做"
   },
   "maskReset": {
-    "message": "清空"
+    "message": "全部清除"
   },
   "maskHint": {
-    "message": "点击或拖动，再次点击可取消。敏感信息请用纯色遮盖。"
+    "message": "点击元素或拖动选择区域。"
   },
   "maskDomHint": {
-    "message": "点击元素，按住 Alt 点击可选择父元素。敏感信息请用纯色遮盖。"
+    "message": "点击元素，按 $key$ 点击选择父元素。",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
   },
   "maskChanged": {
-    "message": "无法验证遮盖区域。请清空后重新选择。"
+    "message": "无法验证遮盖区域。请全部清除后重新选择。"
+  },
+  "maskCount": {
+    "message": "已遮盖 $count$ 处",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "maskRemove": {
+    "message": "再次点击已遮盖区域即可取消。"
+  },
+  "maskBlurDetail": {
+    "message": "模糊细节"
+  },
+  "maskContentDetail": {
+    "message": "保留背景和边框"
+  },
+  "maskElementDetail": {
+    "message": "仅保留位置"
+  },
+  "maskSolidDetail": {
+    "message": "推荐用于敏感信息"
+  },
+  "maskNext": {
+    "message": "应用于下次选择"
+  },
+  "maskDiscard": {
+    "message": "取消本次编辑"
+  },
+  "maskDragError": {
+    "message": "如需拖动选择区域，请选择模糊或纯色。"
   }
 }

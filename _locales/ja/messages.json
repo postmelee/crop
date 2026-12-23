@@ -175,7 +175,7 @@
     "message": "白"
   },
   "maskDone": {
-    "message": "完了"
+    "message": "撮影に戻る"
   },
   "maskUndo": {
     "message": "元に戻す"
@@ -184,15 +184,54 @@
     "message": "やり直す"
   },
   "maskReset": {
-    "message": "クリア"
+    "message": "すべて解除"
   },
   "maskHint": {
-    "message": "クリックまたはドラッグ。再クリックで解除。機密情報には塗りつぶしを使用してください。"
+    "message": "要素をクリックするか、範囲をドラッグします。"
   },
   "maskDomHint": {
-    "message": "要素をクリック。Alt＋クリックで親を選択。機密情報には塗りつぶしを使用してください。"
+    "message": "要素をクリック。$key$＋クリックで親要素を選択。",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
   },
   "maskChanged": {
-    "message": "マスクを確認できません。クリアして再選択してください。"
+    "message": "マスクを確認できません。すべて解除して再選択してください。"
+  },
+  "maskCount": {
+    "message": "マスク $count$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "maskRemove": {
+    "message": "もう一度クリックすると解除できます。"
+  },
+  "maskBlurDetail": {
+    "message": "輪郭をぼかす"
+  },
+  "maskContentDetail": {
+    "message": "背景と枠を残す"
+  },
+  "maskElementDetail": {
+    "message": "空間だけ残す"
+  },
+  "maskSolidDetail": {
+    "message": "機密情報向け"
+  },
+  "maskNext": {
+    "message": "次の選択から適用"
+  },
+  "maskDiscard": {
+    "message": "今回の編集を取り消す"
+  },
+  "maskDragError": {
+    "message": "ドラッグにはぼかしまたは塗りつぶしを選んでください。"
   }
 }

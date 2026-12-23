@@ -422,7 +422,7 @@ function getAccelShortcut(key: string): string {
   return isMacLikePlatform() ? `⌘${key}` : `Ctrl+${key}`;
 }
 
-function isMacLikePlatform(): boolean {
+export function isMacLikePlatform(): boolean {
   const platform = globalThis.navigator?.platform ?? "";
 
   return /Mac|iPhone|iPad|iPod/i.test(platform);

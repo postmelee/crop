@@ -1,16 +1,9 @@
-import { getCropMessage as msg, type CropI18nMessageName } from "../../shared/i18n";
-import { MaskHistory, type MaskStyle } from "../../shared/redaction";
+import { getCropMessage as msg } from "../../shared/i18n";
+import { MaskHistory } from "../../shared/redaction";
 import { normalizeRect, type CropRect } from "../../shared/rect";
 import type { CropOverlayTemplate } from "./crop-template";
 import { hideTarget, maskRect, targetRect, MaskChangedError, type Mask } from "./mask-target";
-
-function button(label: CropI18nMessageName, action: () => void) {
-  const control = document.createElement("button");
-  control.type = "button";
-  control.textContent = msg(label);
-  control.addEventListener("click", action);
-  return control;
-}
+import { createMaskToolbar, maskButton } from "./mask-toolbar";
 
 function place(node: HTMLElement, rect: CropRect) {
   Object.assign(node.style, {
@@ -28,7 +21,6 @@ export function createMaskEditor(
   let editing = false;
   let initial: readonly Mask[] = [];
   let invalidTarget = false;
-  let style: MaskStyle = { kind: "blur", radius: 8 };
   let down: { x: number; y: number; id: number } | null = null;
   let effects: ReturnType<typeof hideTarget>[] = [];
   const layer = document.createElement("div");
@@ -36,84 +28,28 @@ export function createMaskEditor(
   const hover = document.createElement("div");
   hover.className = "crop-mask-hover";
   hover.hidden = true;
-  const bar = document.createElement("div");
-  bar.className = "crop-mask-bar";
-  bar.setAttribute("role", "toolbar");
-  bar.setAttribute("aria-label", msg("maskTitle"));
-  const open = button("maskTitle", begin);
+  const toolbar = createMaskToolbar({
+    undo() { history.undo(); sync(); },
+    redo() { history.redo(); sync(); },
+    reset() { change([]); },
+    finish
+  });
+  const { bar, undo, redo } = toolbar;
+  const open = maskButton("maskTitle", begin, "H");
   open.className = "crop-mode-button crop-mask-open";
-  const selected = button("maskTitle", begin);
+  const selected = maskButton("maskTitle", begin, "H");
   selected.className = "crop-mask-selected";
   for (const node of [bar, open, selected]) node.dataset.maskControl = "true";
   template.panel.prepend(open);
   template.actions.querySelector(".crop-action-group--primary")!.prepend(selected);
   template.panel.parentElement!.append(layer, hover, bar);
 
-  const hint = document.createElement("span");
-  hint.className = "crop-mask-hint";
-  hint.setAttribute("role", "status");
-  const choices = document.createElement("div");
-  const strength = document.createElement("input");
-  strength.type = "range";
-  strength.min = "3";
-  strength.max = "24";
-  strength.value = "8";
-  strength.setAttribute("aria-label", msg("maskStrength"));
-  strength.oninput = () => choose({ kind: "blur", radius: Number(strength.value) });
-  const colors = document.createElement("div");
-  for (const color of ["#000000", "#ffffff"] as const) {
-    const swatch = button(color === "#000000" ? "maskBlack" : "maskWhite",
-      () => choose({ kind: "solid", color }));
-    swatch.style.setProperty("--swatch", color);
-    swatch.dataset.color = color;
-    colors.append(swatch);
-  }
-
-  const kinds = [
-    ["blur", "maskBlur"], ["content", "maskContent"],
-    ["element", "maskElement"], ["solid", "maskSolid"]
-  ] as const;
-  for (const [kind, label] of kinds) {
-    const item = button(label, () => choose(kind === "blur"
-      ? { kind, radius: Number(strength.value) }
-      : kind === "solid" ? { kind, color: "#000000" } : { kind }));
-    item.dataset.kind = kind;
-    choices.append(item);
-  }
-  const undo = button("maskUndo", () => { history.undo(); sync(); });
-  const redo = button("maskRedo", () => { history.redo(); sync(); });
-  const reset = button("maskReset", () => change([]));
-  const done = button("maskDone", () => finish(false));
-  done.className = "crop-mask-done";
-  const count = document.createElement("strong");
-  const dock = button("maskMove", () => {
-    bar.classList.toggle("crop-mask-top");
-  });
-  dock.title = msg("maskMove");
-  dock.setAttribute("aria-label", dock.title);
-  dock.textContent = "↕";
-  bar.append(choices, strength, colors, count, undo, redo, reset, dock, done, hint);
-
-  function choose(next: MaskStyle) {
-    style = next;
-    for (const item of choices.querySelectorAll("button")) {
-      item.setAttribute("aria-pressed", String(item.dataset.kind === style.kind));
-    }
-    for (const item of colors.querySelectorAll("button")) {
-      item.setAttribute("aria-pressed", String(style.kind === "solid" && item.dataset.color === style.color));
-    }
-    strength.hidden = style.kind !== "blur";
-    colors.hidden = style.kind !== "solid";
-    hint.textContent = msg(next.kind === "content" || next.kind === "element" ? "maskDomHint" : "maskHint");
-  }
-
   function begin() {
     initial = history.current;
     editing = true;
     host.dataset.maskEditing = "true";
     host.focus({ preventScroll: true });
-    choose(style);
-    if (invalidTarget) hint.textContent = msg("maskChanged");
+    updateToolbar();
     draw();
   }
 
@@ -140,7 +76,6 @@ export function createMaskEditor(
   function sync() {
     restore();
     invalidTarget = false;
-    choose(style);
     for (const mask of history.current) {
       if ("element" in mask && (mask.style.kind === "content" || mask.style.kind === "element")) {
         try {
@@ -150,25 +85,26 @@ export function createMaskEditor(
           effect.verify();
         } catch {
           invalidTarget = true;
-          hint.textContent = msg("maskChanged");
         }
       }
     }
-    undo.disabled = !history.canUndo;
-    redo.disabled = !history.canRedo;
-    reset.disabled = !history.current.length;
-    count.textContent = String(history.current.length);
-    const suffix = history.current.length ? " · " + history.current.length : "";
-    open.textContent = selected.textContent = msg("maskTitle") + suffix;
-    open.setAttribute("aria-pressed", String(!!history.current.length));
+    updateToolbar();
     draw();
+  }
+
+  function updateToolbar() {
+    const total = history.current.length;
+    toolbar.update(total, history.canUndo, history.canRedo, invalidTarget);
+    const label = total ? msg("maskCount", String(total)) : msg("maskTitle");
+    open.textContent = selected.textContent = label;
+    open.setAttribute("aria-pressed", String(!!total));
   }
 
   function draw() {
     layer.replaceChildren();
     for (const mask of history.current) {
       let rect: CropRect | null;
-      try { rect = maskRect(mask); } catch { hint.textContent = msg("maskChanged"); continue; }
+      try { rect = maskRect(mask); } catch { toolbar.warn("maskChanged"); continue; }
       if (!rect) continue;
       const mark = document.createElement("div");
       place(mark, rect);
@@ -185,7 +121,7 @@ export function createMaskEditor(
     let node = probe({ x: event.clientX, y: event.clientY });
     if (event.altKey && node?.parentElement) node = node.parentElement;
     // SVG child shapes inherit fill independently of HTML text.
-    if (style.kind === "content") node = node?.closest("svg") ?? node;
+    if (toolbar.style.kind === "content") node = node?.closest("svg") ?? node;
     if (!node || node.matches("html,body") || node === host || node.contains(host)) return null;
     return node;
   }
@@ -199,10 +135,11 @@ export function createMaskEditor(
   }
 
   function toggle(event: PointerEvent) {
+    const style = toolbar.style;
     const area = drag(event);
     if (area) {
       if (style.kind !== "solid" && style.kind !== "blur") {
-        hint.textContent = msg("maskDomHint");
+        toolbar.warn("maskDragError");
         return;
       }
       change([...history.current, { style, area: {
@@ -258,6 +195,7 @@ export function createMaskEditor(
       if (!event.repeat) editing ? finish(false) : begin();
     } else if (!editing) return false;
     else if (key === "escape") finish(true);
+    else if (key === "tab" && !command && !event.altKey) toolbar.moveFocus(event.shiftKey);
     else if (command && (key === "z" || event.code === "KeyZ")) (event.shiftKey ? redo : undo).click();
     else if (key === "enter" && !control(event)) finish(false);
     else {
@@ -270,7 +208,6 @@ export function createMaskEditor(
   }
 
   host.addEventListener("pointercancel", () => { down = null; hover.hidden = true; });
-  choose(style);
   sync();
   return {
     control, pointer, keyboard, restore, draw,
