@@ -120,6 +120,7 @@ interface FullPageWindowLike {
   readonly scrollX: number;
   readonly scrollY: number;
   readonly devicePixelRatio: number;
+  readonly getComputedStyle?: (element: Element) => Pick<CSSStyleDeclaration, "direction">;
   readonly document: FullPageDocumentLike;
 }
 
@@ -152,7 +153,9 @@ export function readFullPageMetrics(win: FullPageWindowLike = window): FullPageM
     toNonNegative(body?.scrollHeight)
   );
 
+  const rtl = win.getComputedStyle?.(documentElement as Element).direction === "rtl";
   return createFullPageMetrics({
+    scrollMinX: rtl ? viewportWidth - scrollWidth : 0,
     viewportWidth,
     viewportHeight,
     scrollWidth,
@@ -346,6 +349,7 @@ async function captureTiles(
   const plan = createTilePlan(initialMetrics);
   const tiles: CapturedFullPageTile[] = [];
 
+  const restoreSnap = options.scrollTo ? undefined : suspendScrollSnap();
   options.setScrollBehaviorDisabled?.(true);
 
   try {
@@ -364,16 +368,43 @@ async function captureTiles(
       }
 
       let dataUrl: string;
+      let measured: FullPageMetrics;
 
       try {
+        measured = readMetrics();
+        if (!isViewportCropRectVisible(getTileCropRect(tile, measured), measured)) {
+          // A snap point or a deferred scroll can leave the target partly off screen.
+          await scrollTo(tile.scrollX, tile.scrollY);
+          await waitForPaint();
+          measured = readMetrics();
+          assertTileVisible(tile, measured);
+        }
+
         if (options.setOverlayHidden) {
           options.setOverlayHidden(true);
           await waitForPaint();
         }
 
-        options.signal?.throwIfAborted();
-        dataUrl = await options.captureVisibleTab();
-        options.signal?.throwIfAborted();
+        const { signal } = options;
+        signal?.throwIfAborted();
+        try {
+          dataUrl = await options.captureVisibleTab();
+        } catch (error) {
+          if (!(error instanceof Error) ||
+              !error.message.includes("MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND")) {
+            throw error;
+          }
+
+          // Keep this tile in place and the overlay hidden for one quota window.
+          await waitForCaptureQuota(signal);
+          signal?.throwIfAborted();
+          if (typeof document !== "undefined" && document.hidden) {
+            throw error;
+          }
+          verifyCaptureMetrics(measured, readMetrics());
+          dataUrl = await options.captureVisibleTab();
+        }
+        signal?.throwIfAborted();
       } finally {
         if (options.setOverlayHidden) {
           options.setOverlayHidden(false);
@@ -391,7 +422,7 @@ async function captureTiles(
         createCapturedFullPageTile({
           tile,
           dataUrl,
-          metrics: readMetrics()
+          metrics: verifyCaptureMetrics(measured, readMetrics())
         })
       );
     }
@@ -406,6 +437,7 @@ async function captureTiles(
       await move(initialMetrics.scrollX, initialMetrics.scrollY);
       await waitForPaint();
     } finally {
+      restoreSnap?.();
       options.setScrollBehaviorDisabled?.(false);
       options.setOverlayHidden?.(false);
     }
@@ -417,17 +449,7 @@ export function createCapturedFullPageTile(input: {
   readonly dataUrl: string;
   readonly metrics: FullPageMetrics;
 }): CapturedFullPageTile {
-  const viewportCropRect = rectFromEdges(
-    input.tile.pageRect.left - input.metrics.scrollX,
-    input.tile.pageRect.top - input.metrics.scrollY,
-    input.tile.pageRect.right - input.metrics.scrollX,
-    input.tile.pageRect.bottom - input.metrics.scrollY
-  );
-
-  if (!isViewportCropRectVisible(viewportCropRect, input.metrics)) {
-    throw new Error("Captured tile no longer fits inside the visible viewport.");
-  }
-
+  const viewportCropRect = assertTileVisible(input.tile, input.metrics);
   return {
     tile: input.tile,
     dataUrl: input.dataUrl,
@@ -437,6 +459,56 @@ export function createCapturedFullPageTile(input: {
     destinationCssRect: input.tile.destinationCssRect,
     captureViewportCssSize: input.metrics.captureViewportCssSize
   };
+}
+
+function waitForCaptureQuota(signal?: AbortSignal): Promise<void> {
+  signal?.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, 1100);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+function verifyCaptureMetrics(before: FullPageMetrics, after: FullPageMetrics): FullPageMetrics {
+  if (
+    before.scrollX !== after.scrollX || before.scrollY !== after.scrollY ||
+    before.viewportWidth !== after.viewportWidth || before.viewportHeight !== after.viewportHeight ||
+    before.captureViewportCssSize.clientWidth !== after.captureViewportCssSize.clientWidth ||
+    before.captureViewportCssSize.clientHeight !== after.captureViewportCssSize.clientHeight
+  ) {
+    throw new Error("Viewport changed during tile capture.");
+  }
+  return before;
+}
+
+function getTileCropRect(tile: FullPageTile, metrics: FullPageMetrics): CropRect {
+  return rectFromEdges(
+    tile.pageRect.left - metrics.scrollX,
+    tile.pageRect.top - metrics.scrollY,
+    tile.pageRect.right - metrics.scrollX,
+    tile.pageRect.bottom - metrics.scrollY
+  );
+}
+
+function assertTileVisible(tile: FullPageTile, metrics: FullPageMetrics): CropRect {
+  const rect = getTileCropRect(tile, metrics);
+  if (!isViewportCropRectVisible(rect, metrics)) {
+    throw new Error(
+      "Captured tile no longer fits inside the visible viewport. " +
+      `Expected scroll (${tile.scrollX}, ${tile.scrollY}), ` +
+      `actual (${metrics.scrollX}, ${metrics.scrollY}), ` +
+      `viewport ${metrics.viewportWidth}x${metrics.viewportHeight}.`
+    );
+  }
+
+  return rect;
 }
 
 function validateCaptureBounds(bounds: CropRect): void {
@@ -493,8 +565,17 @@ function isViewportCropRectVisible(rect: CropRect, metrics: FullPageMetrics): bo
   );
 }
 
+function suspendScrollSnap(): () => void {
+  const { style } = document.scrollingElement instanceof HTMLElement
+    ? document.scrollingElement : document.documentElement;
+  const value = style.scrollSnapType;
+  const priority = style.getPropertyPriority("scroll-snap-type");
+  style.setProperty("scroll-snap-type", "none", "important");
+  return () => style.setProperty("scroll-snap-type", value, priority);
+}
+
 function defaultScrollTo(x: number, y: number): void {
-  window.scrollTo(x, y);
+  window.scrollTo({ left: x, top: y, behavior: "instant" });
 }
 
 function waitForNextPaint(): Promise<void> {

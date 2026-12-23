@@ -1152,6 +1152,7 @@ export function mountCropOverlay(): void {
   const captureFullPageRegion = async (
     action: CaptureAction
   ): Promise<CropCapturePipelineResult> => {
+    const restoreSticky = keepStickyInFlow();
     let captureResult: FullPageCaptureLoopResult;
     let stitchResult: StitchCapturedTilesResult;
 
@@ -1184,6 +1185,7 @@ export function mountCropOverlay(): void {
     } finally {
       setCapturePageChromeSuppressed(false);
       setCaptureDocumentChromeSuppressed(false);
+      restoreSticky();
     }
 
     return {
@@ -2028,6 +2030,36 @@ function isDocumentScaffoldElement(element: HTMLElement): boolean {
   return element === ownerDocument.documentElement || element === ownerDocument.body;
 }
 
+// A sticky heading can first appear midway down a document or span two tiles.
+// With auto insets it paints at its normal position, including both halves of a split heading.
+function keepStickyInFlow(): () => void {
+  const restores: Array<() => void> = [];
+  const targets = Array.from(document.body?.querySelectorAll("*") ?? []).filter(
+    (element): element is HTMLElement =>
+      element instanceof HTMLElement && getComputedStyle(element).position === "sticky" &&
+      !hasOwnScrollContainer(element)
+  );
+  for (const { style } of targets) {
+    for (const edge of ["top", "right", "bottom", "left"]) {
+      const value = style.getPropertyValue(edge);
+      const priority = style.getPropertyPriority(edge);
+      style.setProperty(edge, "auto", "important");
+      restores.push(() => style.setProperty(edge, value, priority));
+    }
+  }
+  return () => restores.forEach((restore) => restore());
+}
+
+function hasOwnScrollContainer(element: HTMLElement): boolean {
+  for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(parent);
+    if ([overflowX, overflowY].some(value => value !== "visible" && value !== "clip")) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function collectFullPageChromeElements(
   host: HTMLElement,
   options: CapturePageChromeSuppressionOptions = {}
@@ -2057,7 +2089,9 @@ function collectFullPageChromeElements(
       continue;
     }
 
-    if (style.position !== "fixed" && style.position !== "sticky") {
+    // Selected capture still suppresses unrelated sticky chrome using its preserve set.
+    const suppressSticky = options.preserveElements && style.position === "sticky";
+    if (style.position !== "fixed" && !suppressSticky) {
       continue;
     }
 

@@ -433,6 +433,13 @@ describe("Phase 6 overlay regression coverage", () => {
     expect(qualityMatrix).toContain("maximum canvas size");
   });
 
+  it("keeps first-seen sticky content in the normal flow across full page tiles", () => {
+    expect(overlayRuntime).toContain("const restoreSticky = keepStickyInFlow()");
+    expect(overlayRuntime).toContain('style.setProperty(edge, "auto", "important")');
+    expect(overlayRuntime).toContain("restoreSticky();");
+    expect(overlayRuntime).toContain('options.preserveElements && style.position === "sticky"');
+  });
+
   it("suppresses sticky and fixed page chrome for every selected stitching tile", () => {
     const selectedCaptureStart = overlayRuntime.indexOf("const captureSelectedPageRectRegion");
     const visibleViewportStart = overlayRuntime.indexOf("const captureVisibleViewportRegion");
@@ -803,7 +810,7 @@ describe("Phase 6 overlay regression coverage", () => {
     expect(overlayRuntime).toContain("afterCaptureTile");
     expect(overlayRuntime).toContain("setCapturePageChromeSuppressed(index > 0)");
     expect(overlayRuntime).toContain("collectFullPageChromeElements");
-    expect(overlayRuntime).toContain('style.position !== "fixed" && style.position !== "sticky"');
+    expect(overlayRuntime).toContain('style.position !== "fixed" && !suppressSticky');
     expect(overlayRuntime).toContain("host.dataset.cropCaptureMode = result.mode;");
     expect(overlayRuntime).toContain("host.dataset.cropCaptureTileCount");
     expect(overlayRuntime).toContain("host.dataset.cropCaptureDownscaled");
