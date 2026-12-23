@@ -1,12 +1,15 @@
 :host {
-  all: initial;
-  position: absolute;
-  left: 0;
-  top: 0;
-  z-index: 2147483647;
-  cursor: crosshair;
-  pointer-events: auto;
-  color-scheme: light;
+  /* Shadow-host declarations otherwise lose to page styles, even a generic div rule. */
+  all: initial !important;
+  display: block !important;
+  position: fixed !important;
+  inset: 0 !important;
+  overflow: clip !important;
+  z-index: 2147483647 !important;
+  direction: ltr !important;
+  cursor: crosshair !important;
+  pointer-events: auto !important;
+  color-scheme: light !important;
   font-family:
     Inter,
     "Apple SD Gothic Neo",
@@ -16,7 +19,7 @@
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
-    sans-serif;
+    sans-serif !important;
   --crop-layer-lowest: 1;
   --crop-layer-low: 2;
   --crop-layer-high: 3;
@@ -25,19 +28,31 @@
 
 :host([data-crop-state="draggingReady"]),
 :host([data-crop-state="dragging"]) {
-  cursor: grabbing;
+  cursor: grabbing !important;
 }
 
 :host([data-crop-toast-root="true"]) {
-  cursor: auto;
-  pointer-events: none;
+  cursor: auto !important;
+  pointer-events: none !important;
 }
 
-:host([data-crop-measuring="true"]) {
-  position: fixed !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
+:host([data-crop-capturing]) {
+  opacity: 0 !important;
+}
+
+:host([data-crop-probing]),
+:host([data-crop-probing]) * {
+  pointer-events: none !important;
+}
+
+:host::before,
+:host::after {
+  content: none !important;
+}
+
+:host::backdrop {
+  background: transparent !important;
+  pointer-events: none !important;
 }
 
 .crop-shell {
@@ -752,6 +767,35 @@
 
 .crop-action-status[hidden] {
   display: none;
+}
+
+.crop-mode-error:not([hidden]) {
+  position: fixed;
+  top: 120px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(360px, calc(100vw - 44px));
+  padding: 12px;
+  border-radius: 6px;
+  background: #262b33;
+  color: white;
+  font-size: 14px;
+  pointer-events: auto;
+  cursor: auto;
+  z-index: var(--crop-layer-highest);
+}
+
+.crop-mode-error button {
+  flex: none;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #5abad7;
+  color: #15141a;
+  font: inherit;
+  cursor: pointer;
 }
 
 .crop-mode-toolbar {

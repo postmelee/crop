@@ -131,6 +131,14 @@
     "message": "Screenshot copied!",
     "description": "Toast shown after copying a screenshot."
   },
+  "captureFailureRetryHint": {
+    "message": "Capture failed. Please try again.",
+    "description": "Capture failed before an image was available."
+  },
+  "clipboardUnavailable": {
+    "message": "Copy is unavailable on this page. Save the image instead.",
+    "description": "Alternative when clipboard writing is unavailable."
+  },
   "copyFailureSaveHint": {
     "message": "Copy failed. You can save instead.",
     "description": "Status message shown when copy fails."

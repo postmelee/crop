@@ -131,6 +131,14 @@
     "message": "스크린샷이 복사되었습니다!",
     "description": "Toast shown after copying a screenshot."
   },
+  "captureFailureRetryHint": {
+    "message": "캡처하지 못했습니다. 다시 시도하세요.",
+    "description": "Capture failed before an image was available."
+  },
+  "clipboardUnavailable": {
+    "message": "이 페이지에서는 복사할 수 없습니다. 대신 저장하세요.",
+    "description": "Alternative when clipboard writing is unavailable."
+  },
   "copyFailureSaveHint": {
     "message": "복사 실패. 대신 저장할 수 있습니다.",
     "description": "Status message shown when copy fails."

@@ -131,6 +131,14 @@
     "message": "截图已复制！",
     "description": "Toast shown after copying a screenshot."
   },
+  "captureFailureRetryHint": {
+    "message": "截图失败，请重试。",
+    "description": "Capture failed before an image was available."
+  },
+  "clipboardUnavailable": {
+    "message": "此页面不支持复制，请改为保存图片。",
+    "description": "Alternative when clipboard writing is unavailable."
+  },
   "copyFailureSaveHint": {
     "message": "复制失败。你可以改为保存。",
     "description": "Status message shown when copy fails."

@@ -69,6 +69,26 @@ export function isSelectionResizeHandle(value: string | null): value is Selectio
   return SELECTION_RESIZE_HANDLES.includes(value as SelectionResizeHandle);
 }
 
+export function constrainSelection(
+  rect: PageRect,
+  bounds: PageRect,
+  preserveSize: boolean
+): PageRect {
+  const width = Math.min(bounds.width, rect.width);
+  const height = Math.min(bounds.height, rect.height);
+  const left = Math.max(bounds.left, Math.min(rect.left, bounds.right - width));
+  const top = Math.max(bounds.top, Math.min(rect.top, bounds.bottom - height));
+
+  return preserveSize
+    ? rectFromEdges(left, top, left + width, top + height)
+    : rectFromEdges(
+        Math.max(bounds.left, rect.left),
+        Math.max(bounds.top, rect.top),
+        Math.min(bounds.right, rect.right),
+        Math.min(bounds.bottom, rect.bottom)
+      );
+}
+
 export function moveSelectionRect(
   startRect: PageRect,
   startPoint: SelectionTransformPoint,

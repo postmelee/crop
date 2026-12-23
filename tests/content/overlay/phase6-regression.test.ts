@@ -104,6 +104,8 @@ const overlayI18nMessageKeys = [
   "resizeDirectionSouthEast",
   "resizeDirectionSouthWest",
   "copySuccessToast",
+  "clipboardUnavailable",
+  "captureFailureRetryHint",
   "copyFailureSaveHint",
   "saveFailureRetryHint"
 ] as const;
@@ -476,7 +478,7 @@ describe("Phase 6 overlay regression coverage", () => {
   it("keeps selected capture targets out of page chrome suppression", () => {
     expect(overlayRuntime).toContain("function collectSelectedCapturePreserveElements");
     expect(overlayRuntime).toContain("document.elementsFromPoint(point.x, point.y)");
-    expect(overlayRuntime).toContain("host.style.display = \"none\"");
+    expect(overlayRuntime).toContain('host.dataset.cropProbing = "true"');
     expect(overlayRuntime).toContain("function isPreservedCaptureElement");
     expect(overlayRuntime).toContain("element.contains(preserved)");
     expect(overlayRuntime).toContain("preserved.contains(element)");
@@ -511,11 +513,19 @@ describe("Phase 6 overlay regression coverage", () => {
     expect(phase6FixtureHtml).toContain("Wrapper fallback should stay off");
   });
 
+  it("keeps the viewport host above dialogs and invisible during capture", () => {
+    expect(overlayRuntime).toContain('closest("dialog:modal")');
+    expect(overlayRuntime).toContain('host.popover = "manual"');
+    expect(overlayCss).toContain("all: initial !important");
+    expect(overlayCss).toMatch(/:host\(\[data-crop-capturing\]\)\s*\{\s*opacity: 0 !important/);
+    expect(overlayRuntime).toContain("delete host.dataset.cropCapturing");
+  });
+
   it("keeps the Firefox-style crosshair cursor contract on the overlay surface", () => {
-    expect(overlayCss).toContain("cursor: crosshair;");
+    expect(overlayCss).toContain("cursor: crosshair !important;");
     expect(overlayCss).toContain(':host([data-crop-state="draggingReady"])');
     expect(overlayCss).toContain(':host([data-crop-state="dragging"])');
-    expect(overlayCss).toContain("cursor: grabbing;");
+    expect(overlayCss).toContain("cursor: grabbing !important;");
   });
 
   it("keeps the viewport frame hidden during selected adjustment states", () => {
@@ -538,9 +548,8 @@ describe("Phase 6 overlay regression coverage", () => {
     expect(overlayCss).toContain(".crop-highlight");
     expect(overlayCss).toContain("position: absolute;");
     expect(overlayCss).toContain(".crop-dim {\n  position: fixed;");
-    expect(overlayRuntime).toContain("applyDocumentOverlayPresentation(host, windowDimensions);");
-    expect(overlayRuntime).toContain('host.dataset.cropMeasuring = "true";');
-    expect(overlayCss).toContain(':host([data-crop-measuring="true"])');
+    expect(overlayRuntime).toContain("applyDocumentOverlayPresentation(template.selectionMask.container");
+    expect(overlayRuntime).toContain("scrollMinY: -windowDimensions.scrollY");
     expect(overlayRuntime).toContain("const activePageRect");
     expect(overlayRuntime).toContain("const selectionPageRect");
     expect(overlayCss).not.toContain("will-change: transform, width, height;");
@@ -583,6 +592,13 @@ describe("Phase 6 overlay regression coverage", () => {
       expect(koMessage).toBeTruthy();
       expect(overlaySource).not.toContain(JSON.stringify(koMessage));
     }
+  });
+
+  it("offers retry outside the selection toolbar for failed previews", () => {
+    expect(overlayTemplate).toContain('modeStatus.setAttribute("role", "alert")');
+    expect(overlayTemplate).toContain("modeError.append(modeStatus, retry)");
+    expect(overlayRuntime).toContain("template.modeError.hidden = false");
+    expect(overlayRuntime).toContain('if (selectedCaptureMode === "visible")');
   });
 
   it("keeps the copy completion notification Firefox-like and omits it for save", () => {

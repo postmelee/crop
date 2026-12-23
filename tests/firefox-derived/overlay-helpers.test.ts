@@ -19,6 +19,17 @@ const viewport = new WindowDimensions({
 });
 
 describe("getElementFromPoint", () => {
+  it("maps a scaled iframe in both directions and clips the child at the frame", () => {
+    const iframe = Object.assign(fixtureElement("iframe", rectFromEdges(20, 30, 222, 152)), {
+      offsetWidth: 404, offsetHeight: 244, clientWidth: 400, clientHeight: 240,
+      clientLeft: 2, clientTop: 2
+    });
+    expect(projectPointIntoIframeViewport(asElement(iframe)!, 71, 81)).toEqual({ x: 100, y: 100 });
+    expect(projectIframeViewportRectToParentViewport(
+      asElement(iframe)!, rectFromEdges(-10, 0, 200, 450)
+    )).toEqual(rectFromEdges(21, 31, 121, 151));
+  });
+
   it("returns the element from a normal document hit-test", () => {
     const target = fixtureElement("div", rectFromEdges(10, 10, 120, 80));
     const result = getElementFromPoint(20, 20, asDocument(new FixtureDocument(target)));

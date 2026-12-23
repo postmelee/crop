@@ -20,6 +20,7 @@ import {
 } from "./positioning";
 import { getEdgeScrollDelta, getEdgeScrollPagePoint } from "./edge-scroll";
 import {
+  constrainSelection,
   getSelectionKeyboardAdjustment,
   getSelectionInteractionAtPoint,
   isSelectionResizeHandle,
@@ -36,12 +37,12 @@ import {
 } from "./full-page-capture";
 import {
   intersectRects,
+  rectFromEdges,
   pageRectToViewportRect,
   readWindowDimensions,
   viewportRectToPageRect,
   type PageRect,
-  type ViewportRect,
-  type WindowDimensions
+  type ViewportRect
 } from "../../firefox-derived/window-dimensions";
 import {
   createInitialOverlayState,
@@ -226,6 +227,39 @@ function restartPanelFlash(panel: HTMLElement): void {
   panel.classList.add(FLASH_CLASS);
 }
 
+function overrideStyle(element: HTMLElement, name: string, value: string): () => void {
+  const previous = element.style.getPropertyValue(name);
+  const priority = element.style.getPropertyPriority(name);
+  element.style.setProperty(name, value, "important");
+  return () => {
+    if (previous) {
+      element.style.setProperty(name, previous, priority);
+    } else {
+      element.style.removeProperty(name);
+    }
+  };
+}
+
+function showOverlayHost(host: HTMLElement): void {
+  // Outside a modal even a top-layer popover would be inert.
+  const supportsPopover = typeof host.showPopover === "function";
+  const modal = CSS.supports("selector(:modal)")
+    ? document.activeElement?.closest("dialog:modal") ?? document.querySelector("dialog:modal")
+    : null;
+  const parent = modal ?? document.documentElement;
+  // Clicking a sibling would light-dismiss the page's open dropdown before capture.
+  const popover = supportsPopover
+    ? Array.from(parent.querySelectorAll(":popover-open")).at(-1)
+    : null;
+  if (supportsPopover) {
+    host.popover = "manual";
+  }
+  (popover ?? parent).append(host);
+  if (supportsPopover) {
+    host.showPopover();
+  }
+}
+
 export function mountCropOverlay(): void {
   const existingRoot = document.getElementById(ROOT_ID);
 
@@ -233,10 +267,14 @@ export function mountCropOverlay(): void {
     return;
   }
 
+  // A quick second capture must not include the previous completion toast.
+  document.getElementById(TOAST_ROOT_ID)?.remove();
   const host = document.createElement("div");
   host.id = ROOT_ID;
   host.setAttribute(ROOT_ATTRIBUTE, "true");
   const captureHost = host as CropCaptureHost;
+  const previousFocus = document.activeElement;
+  const captureLifetime = new AbortController();
 
   const shadowRoot = host.attachShadow({ mode: "open" });
   let template: CropOverlayTemplate | null = null;
@@ -252,39 +290,21 @@ export function mountCropOverlay(): void {
   let overlayRemoved = false;
   let previousRenderedStatus: CropOverlayState["status"] | null = null;
   let selectedCaptureMode: CaptureMode = "visible";
-  let previousCaptureVisibility: string | null = null;
   let captureOverlayHiddenDepth = 0;
-  let previousDocumentScrollBehavior: string | null = null;
+  let restoreScrollBehavior: (() => void) | undefined;
   let captureDocumentChromeStyle: HTMLStyleElement | null = null;
   let previewCaptureResult: CropCapturePipelineResult | null = null;
-  let suppressedPageChromeElements:
-    | Array<{
-        readonly element: HTMLElement;
-        readonly visibility: string;
-      }>
-    | null = null;
+  let restorePageChrome: Array<() => void> | undefined;
 
-  const readOverlayWindowDimensions = (): WindowDimensions => {
-    const previousMeasuringState = host.dataset.cropMeasuring;
-    host.dataset.cropMeasuring = "true";
-
-    try {
-      return readWindowDimensions();
-    } finally {
-      if (previousMeasuringState === undefined) {
-        delete host.dataset.cropMeasuring;
-      } else {
-        host.dataset.cropMeasuring = previousMeasuringState;
-      }
-    }
-  };
-
+  let parentObserver: MutationObserver | undefined;
   const removeOverlay = (): void => {
     if (overlayRemoved) {
       return;
     }
 
     overlayRemoved = true;
+    parentObserver?.disconnect();
+    captureLifetime.abort();
     window.removeEventListener("keydown", handleKeyDown, true);
     window.removeEventListener("pointerdown", handlePointerDown, true);
     window.removeEventListener("pointermove", handlePointerMove, true);
@@ -299,6 +319,9 @@ export function mountCropOverlay(): void {
     setCapturePageChromeSuppressed(false);
     setCaptureDocumentChromeSuppressed(false);
     host.remove();
+    if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+      previousFocus.focus({ preventScroll: true });
+    }
   };
 
   const requestClose = (): void => {
@@ -361,7 +384,7 @@ export function mountCropOverlay(): void {
       type: "selectionKeyboardAdjust",
       adjustment: keyboardAdjustment
     });
-    renderOverlayState();
+    renderOverlayState(keyboardAdjustment.type === "move");
   };
 
   const handlePointerMove = (event: PointerEvent): void => {
@@ -370,7 +393,7 @@ export function mountCropOverlay(): void {
       y: event.clientY
     };
     lastPointer = pointer;
-    const pagePointer = toPagePoint(pointer, readOverlayWindowDimensions());
+    const pagePointer = toPagePoint(pointer, readWindowDimensions());
 
     updatePromptEyes(pointer);
 
@@ -410,6 +433,11 @@ export function mountCropOverlay(): void {
   };
 
   const handlePointerDown = (event: PointerEvent): void => {
+    if (pendingCapture) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     if (event.button !== 0) {
       return;
     }
@@ -420,7 +448,7 @@ export function mountCropOverlay(): void {
           x: event.clientX,
           y: event.clientY
         },
-        readOverlayWindowDimensions()
+        readWindowDimensions()
       );
       const explicitResizeHandle = getSelectionResizeHandleFromEvent(event);
       const isExplicitMove = isSelectionMoveEvent(event);
@@ -511,7 +539,7 @@ export function mountCropOverlay(): void {
           x: event.clientX,
           y: event.clientY
         },
-        readOverlayWindowDimensions()
+        readWindowDimensions()
       )
     });
     renderOverlayState();
@@ -560,7 +588,7 @@ export function mountCropOverlay(): void {
     pendingPointer = null;
     overlayState = transitionOverlayState(overlayState, {
       type: "hover",
-      rect: resolveHoverRect(pointer, host, readOverlayWindowDimensions())
+      rect: resolveHoverRect(pointer, host, readWindowDimensions())
     });
     renderOverlayState();
   };
@@ -576,6 +604,11 @@ export function mountCropOverlay(): void {
   };
 
   const handleClick = (event: MouseEvent): void => {
+    if (pendingCapture) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const action = getCropActionFromEvent(event);
 
     if (action) {
@@ -585,7 +618,7 @@ export function mountCropOverlay(): void {
       if (action === "cancel") {
         requestClose();
       } else if (action === "retry") {
-        if (previewCaptureResult?.mode === "visible") {
+        if (selectedCaptureMode === "visible") {
           startVisibleViewportPreview();
         } else {
           startFullPagePreview();
@@ -653,7 +686,7 @@ export function mountCropOverlay(): void {
             y: event.clientY
           },
           host,
-          readOverlayWindowDimensions()
+          readWindowDimensions()
         )
     });
     selectedCaptureMode = "visible";
@@ -672,6 +705,15 @@ export function mountCropOverlay(): void {
 
     if (!isPreviewScrollableEvent(event)) {
       event.preventDefault();
+    }
+  };
+
+  const recordModeFailure = (error: unknown): void => {
+    host.dataset.cropCaptureStatus = "error";
+    host.dataset.cropCaptureError = formatCaptureError(error);
+    if (template) {
+      template.modeStatus.textContent = getCropMessage("captureFailureRetryHint");
+      template.modeError.hidden = false;
     }
   };
 
@@ -706,7 +748,7 @@ export function mountCropOverlay(): void {
           return;
         }
 
-        recordCaptureFailure(error, "copy");
+        recordModeFailure(error);
         console.warn(`[crop] Failed to capture visible viewport: ${formatCaptureError(error)}.`);
       })
       .finally(() => {
@@ -750,8 +792,7 @@ export function mountCropOverlay(): void {
           return;
         }
 
-        selectedCaptureMode = "visible";
-        recordCaptureFailure(error, "copy");
+        recordModeFailure(error);
         console.warn(`[crop] Failed to capture full page: ${formatCaptureError(error)}.`);
       })
       .finally(() => {
@@ -769,9 +810,15 @@ export function mountCropOverlay(): void {
       return;
     }
 
+    if (action === "copy" && !canCopyImage()) {
+      setActionStatus(getCropMessage("clipboardUnavailable"), action);
+      return;
+    }
+
     const selectedRect = overlayState.selectedRect;
     pendingCapture = true;
     setActionStatus(null);
+    host.dataset.cropCaptureStatus = "pending";
     setCapturePending(true);
 
     void performCaptureAction(action, selectedRect)
@@ -780,7 +827,13 @@ export function mountCropOverlay(): void {
           return;
         }
 
-        recordCaptureFailure(error, action);
+        if (host.dataset.cropCaptureStatus === "pending") {
+          host.dataset.cropCaptureStatus = "error";
+          host.dataset.cropCaptureError = formatCaptureError(error);
+          setActionStatus(getCropMessage("captureFailureRetryHint"));
+        } else {
+          recordCaptureFailure(error, action);
+        }
         console.warn(`[crop] Failed to ${action} selected area: ${formatCaptureError(error)}.`);
       })
       .finally(() => {
@@ -810,6 +863,7 @@ export function mountCropOverlay(): void {
 
       if (result.action === "copy") {
         await writePngDataUrlToClipboard(result.dataUrl);
+        captureLifetime.signal.throwIfAborted();
         host.dataset.cropClipboardStatus = "ok";
         showCompletionToast({
           result,
@@ -835,6 +889,10 @@ export function mountCropOverlay(): void {
       return;
     }
 
+    if (action === "copy" && !canCopyImage()) {
+      setPreviewStatus(getCropMessage("clipboardUnavailable"), action);
+      return;
+    }
     pendingCapture = true;
     setPreviewStatus(null);
     setPreviewPending(true);
@@ -870,6 +928,7 @@ export function mountCropOverlay(): void {
 
     if (action === "copy") {
       await writePngDataUrlToClipboard(result.dataUrl);
+      captureLifetime.signal.throwIfAborted();
       host.dataset.cropClipboardStatus = "ok";
       showCompletionToast({
         result,
@@ -961,7 +1020,9 @@ export function mountCropOverlay(): void {
       }
 
       await waitForNextPaint();
+      captureLifetime.signal.throwIfAborted();
       const captureResponse = await requestVisibleTabCapture();
+      captureLifetime.signal.throwIfAborted();
 
       if (!captureResponse.ok) {
         throw new Error(captureResponse.error);
@@ -1000,6 +1061,7 @@ export function mountCropOverlay(): void {
 
       const captureResult = await capturePageRectTiles({
         pageRect: selectedRect,
+        signal: captureLifetime.signal,
         captureVisibleTab: captureVisibleTabDataUrl,
         setOverlayHidden: setCaptureOverlayHidden,
         setScrollBehaviorDisabled: setCaptureScrollBehaviorDisabled,
@@ -1012,6 +1074,7 @@ export function mountCropOverlay(): void {
         }
       });
 
+      captureLifetime.signal.throwIfAborted();
       stitchResult = await stitchCapturedTiles({
         outputCssSize: captureResult.plan.outputCssSize,
         tiles: captureResult.tiles.map((tile) => ({
@@ -1053,7 +1116,9 @@ export function mountCropOverlay(): void {
       const captureViewportCssSize = getCaptureViewportCssSize(viewport);
 
       await waitForNextPaint();
+      captureLifetime.signal.throwIfAborted();
       const captureResponse = await requestVisibleTabCapture();
+      captureLifetime.signal.throwIfAborted();
 
       if (!captureResponse.ok) {
         throw new Error(captureResponse.error);
@@ -1094,6 +1159,7 @@ export function mountCropOverlay(): void {
       setCaptureDocumentChromeSuppressed(true);
 
       captureResult = await captureFullPageTiles({
+        signal: captureLifetime.signal,
         captureVisibleTab: captureVisibleTabDataUrl,
         setOverlayHidden: setCaptureOverlayHidden,
         setScrollBehaviorDisabled: setCaptureScrollBehaviorDisabled,
@@ -1105,6 +1171,7 @@ export function mountCropOverlay(): void {
         }
       });
 
+      captureLifetime.signal.throwIfAborted();
       stitchResult = await stitchCapturedTiles({
         outputCssSize: captureResult.plan.outputCssSize,
         tiles: captureResult.tiles.map((tile) => ({
@@ -1176,8 +1243,7 @@ export function mountCropOverlay(): void {
   const setCaptureOverlayHidden = (hidden: boolean): void => {
     if (hidden) {
       if (captureOverlayHiddenDepth === 0) {
-        previousCaptureVisibility = host.style.visibility;
-        host.style.visibility = "hidden";
+        host.dataset.cropCapturing = "true";
       }
 
       captureOverlayHiddenDepth += 1;
@@ -1194,28 +1260,16 @@ export function mountCropOverlay(): void {
       return;
     }
 
-    host.style.visibility = previousCaptureVisibility ?? "";
-    previousCaptureVisibility = null;
+    delete host.dataset.cropCapturing;
   };
 
   const setCaptureScrollBehaviorDisabled = (disabled: boolean): void => {
-    const documentElement = document.documentElement;
-
     if (disabled) {
-      if (previousDocumentScrollBehavior === null) {
-        previousDocumentScrollBehavior = documentElement.style.scrollBehavior;
-      }
-
-      documentElement.style.scrollBehavior = "auto";
-      return;
+      restoreScrollBehavior ??= overrideStyle(document.documentElement, "scroll-behavior", "auto");
+    } else {
+      restoreScrollBehavior?.();
+      restoreScrollBehavior = undefined;
     }
-
-    if (previousDocumentScrollBehavior === null) {
-      return;
-    }
-
-    documentElement.style.scrollBehavior = previousDocumentScrollBehavior;
-    previousDocumentScrollBehavior = null;
   };
 
   const setCaptureDocumentChromeSuppressed = (suppressed: boolean): void => {
@@ -1255,33 +1309,13 @@ export function mountCropOverlay(): void {
     options: CapturePageChromeSuppressionOptions = {}
   ): void => {
     if (suppressed) {
-      if (suppressedPageChromeElements) {
-        return;
-      }
-
-      suppressedPageChromeElements = collectFullPageChromeElements(host, options).map(
-        (element) => ({
-          element,
-          visibility: element.style.visibility
-        })
+      restorePageChrome ??= collectFullPageChromeElements(host, options).map(
+        (element) => overrideStyle(element, "visibility", "hidden")
       );
-
-      for (const entry of suppressedPageChromeElements) {
-        entry.element.style.visibility = "hidden";
-      }
-
-      return;
+    } else {
+      restorePageChrome?.forEach((restore) => restore());
+      restorePageChrome = undefined;
     }
-
-    if (!suppressedPageChromeElements) {
-      return;
-    }
-
-    for (const entry of suppressedPageChromeElements) {
-      entry.element.style.visibility = entry.visibility;
-    }
-
-    suppressedPageChromeElements = null;
   };
 
   const setCapturePending = (isPending: boolean): void => {
@@ -1326,6 +1360,11 @@ export function mountCropOverlay(): void {
 
   const setModeCapturePending = (isPending: boolean): void => {
     if (isPending) {
+      if (template) {
+        template.modeError.hidden = true;
+      }
+      delete host.dataset.cropCaptureError;
+      delete host.dataset.cropCaptureStatus;
       host.dataset.cropModeCapturePending = "true";
       return;
     }
@@ -1495,15 +1534,32 @@ export function mountCropOverlay(): void {
     }
   };
 
-  const renderOverlayState = (): void => {
+  const renderOverlayState = (moving = overlayState.status === "moving"): void => {
     const previousStatus = previousRenderedStatus;
     previousRenderedStatus = overlayState.status;
     host.setAttribute("data-crop-state", overlayState.status);
     host.dataset.cropCaptureMode = selectedCaptureMode;
 
     if (template) {
-      const windowDimensions = readOverlayWindowDimensions();
-      applyDocumentOverlayPresentation(host, windowDimensions);
+      const windowDimensions = readWindowDimensions();
+      if (overlayState.selectedRect || overlayState.status === "draggingReady") {
+        template.modeError.hidden = true;
+      }
+      if (overlayState.selectedRect) {
+        const { scrollWidth, scrollHeight, clientWidth } = windowDimensions;
+        const left = getComputedStyle(document.documentElement).direction === "rtl"
+          ? clientWidth - scrollWidth : 0;
+        const bounds = rectFromEdges(left, 0, left + scrollWidth, scrollHeight);
+        const selectedRect = constrainSelection(overlayState.selectedRect, bounds, moving);
+        overlayState = { ...overlayState, selectedRect };
+      }
+      // Only the document-sized mask moves. The toolbar remains in viewport coordinates.
+      applyDocumentOverlayPresentation(template.selectionMask.container, {
+        scrollMinX: -windowDimensions.scrollX,
+        scrollMinY: -windowDimensions.scrollY,
+        scrollWidth: windowDimensions.scrollWidth,
+        scrollHeight: windowDimensions.scrollHeight
+      });
       updateModeButtons(template, selectedCaptureMode);
 
       if (previewCaptureResult) {
@@ -1599,7 +1655,7 @@ export function mountCropOverlay(): void {
 
   const updateEdgeScroll = (pointer: PointerPosition): void => {
     lastDragPointer = pointer;
-    const windowDimensions = readOverlayWindowDimensions();
+    const windowDimensions = readWindowDimensions();
     const edgeScrollDelta = getEdgeScrollDelta(pointer, {
       clientWidth: windowDimensions.clientWidth,
       clientHeight: windowDimensions.clientHeight
@@ -1628,7 +1684,7 @@ export function mountCropOverlay(): void {
       return;
     }
 
-    const beforeScroll = readOverlayWindowDimensions();
+    const beforeScroll = readWindowDimensions();
     const edgeScrollDelta = getEdgeScrollDelta(lastDragPointer, {
       clientWidth: beforeScroll.clientWidth,
       clientHeight: beforeScroll.clientHeight
@@ -1639,7 +1695,7 @@ export function mountCropOverlay(): void {
     }
 
     window.scrollBy(edgeScrollDelta.x, edgeScrollDelta.y);
-    const afterScroll = readOverlayWindowDimensions();
+    const afterScroll = readWindowDimensions();
     const didScroll =
       beforeScroll.scrollX !== afterScroll.scrollX || beforeScroll.scrollY !== afterScroll.scrollY;
 
@@ -1691,7 +1747,7 @@ export function mountCropOverlay(): void {
       return;
     }
 
-    const windowDimensions = readOverlayWindowDimensions();
+    const windowDimensions = readWindowDimensions();
     applyEyeOffsetPresentation(template.prompt, pointer, {
       clientWidth: windowDimensions.clientWidth,
       clientHeight: windowDimensions.clientHeight
@@ -1699,7 +1755,24 @@ export function mountCropOverlay(): void {
   };
 
   template = createCropOverlayTemplate(shadowRoot);
-  document.documentElement.append(host);
+  host.tabIndex = -1;
+  showOverlayHost(host);
+  const parent = host.parentElement;
+  if (parent && parent !== document.documentElement) {
+    // A site can dismiss or unmount its menu while our window listeners are active.
+    const checkParent = (): void => {
+      if (!host.isConnected || !(parent instanceof HTMLDialogElement
+        ? parent.open
+        : parent.matches(":popover-open"))) {
+        removeOverlay();
+      }
+    };
+    parentObserver = new MutationObserver(checkParent);
+    parentObserver.observe(document.documentElement, { childList: true, subtree: true });
+    parent.addEventListener("close", checkParent, { signal: captureLifetime.signal });
+    parent.addEventListener("toggle", checkParent, { signal: captureLifetime.signal });
+  }
+  host.focus({ preventScroll: true });
   renderOverlayState();
   window.addEventListener("keydown", handleKeyDown, true);
   window.addEventListener("pointerdown", handlePointerDown, true);
@@ -1747,13 +1820,12 @@ function getHoverDetectionThresholds(windowDimensions = readWindowDimensions()) 
 }
 
 function getPageElementFromPoint(pointer: PointerPosition, host: HTMLElement) {
-  const previousDisplay = host.style.display;
-  host.style.display = "none";
+  host.dataset.cropProbing = "true";
 
   try {
     return getElementFromPoint(pointer.x, pointer.y);
   } finally {
-    host.style.display = previousDisplay;
+    delete host.dataset.cropProbing;
   }
 }
 
@@ -1807,6 +1879,7 @@ function isCropOverlayEvent(event: Event, host: HTMLElement): boolean {
     }
 
     return (
+      eventTarget.classList.contains("crop-mode-error") ||
       eventTarget.classList.contains("crop-actions") ||
       eventTarget.classList.contains("crop-action-group") ||
       eventTarget.classList.contains("crop-action-status") ||
@@ -1859,14 +1932,13 @@ function collectSelectedCapturePreserveElements(
     return new Set();
   }
 
-  const previousDisplay = host.style.display;
-  host.style.display = "none";
+  host.dataset.cropProbing = "true";
 
   try {
     const target = getFirstPageElementInViewportRect(viewportRect, host);
     return target ? new Set([target]) : new Set();
   } finally {
-    host.style.display = previousDisplay;
+    delete host.dataset.cropProbing;
   }
 }
 
@@ -2079,6 +2151,10 @@ function focusFirefoxReferenceActionButton(template: CropOverlayTemplate): void 
   copyButton.focus({ preventScroll: true });
 }
 
+function canCopyImage(): boolean {
+  return typeof navigator.clipboard?.write === "function" && typeof ClipboardItem === "function";
+}
+
 function getCaptureFailureMessage(action: CaptureAction): string {
   return getCropMessage(action === "copy" ? "copyFailureSaveHint" : "saveFailureRetryHint");
 }
@@ -2109,7 +2185,7 @@ function showCompletionToast(options: CompletionToastOptions): void {
     toast.host.remove();
   };
 
-  document.documentElement.append(toast.host);
+  showOverlayHost(toast.host);
   window.requestAnimationFrame(() => {
     toast.host.shadowRoot
       ?.getElementById("confirmation-hint-checkmark-animation-container")
