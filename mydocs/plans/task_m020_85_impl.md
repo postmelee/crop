@@ -37,6 +37,16 @@ npm run typecheck, npm test, npm run build, git diff --check, npm run package:cw
 ### 커밋
 Task #85 Stage 3: 버전과 통합 검증
 
+## Stage 4 — 가리기 화면과 사용 안내 개선
+### 산출물
+src/content/overlay, _locales, README 언어별 파일, tests, mydocs/working/task_m020_85_stage4.md
+### 변경 내용
+도구마다 효과 예시와 설명을 붙인다. 현재 도구에 맞는 조작법과 설정, 가린 곳 개수, 캡처로 돌아가는 동작을 구분한다. 좁은 화면과 키보드 접근을 지원하고 기존 캡처 경로를 유지한다.
+### 검증
+npm run typecheck, npm test, npm run build, npm run package:cws, npm run verify:cws, git diff --check. Chrome에서 스타일 전환, 강도, 선택 개수와 편집 이력, 복귀, 좁은 화면을 점검한다.
+### 커밋
+Task #85 Stage 4: 가리기 화면과 사용 안내 개선
+
 ## 검증
 가림 전후의 픽셀, 배치와 기존 동작을 비교한다. 권한과 외부 통신은 유지한다.
 ## 커밋
