@@ -147,6 +147,9 @@
     "message": "Save failed. Try again.",
     "description": "Status message shown when save fails."
   },
+  "maskMove": {
+    "message": "Move toolbar to the opposite edge"
+  },
   "maskTitle": {
     "message": "Redact"
   },

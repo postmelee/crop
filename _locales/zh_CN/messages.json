@@ -147,6 +147,9 @@
     "message": "保存失败。请重试。",
     "description": "Status message shown when save fails."
   },
+  "maskMove": {
+    "message": "上下移动工具栏"
+  },
   "maskTitle": {
     "message": "遮盖"
   },

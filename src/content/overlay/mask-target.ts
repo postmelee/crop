@@ -63,7 +63,7 @@ export function hideTarget(element: Element, contentOnly: boolean) {
       const css = getComputedStyle(node);
       if (!contentOnly || node.matches(media)) {
         if (css.opacity !== "0") throw new MaskChangedError();
-      } else if (css.webkitTextFillColor !== "rgba(0, 0, 0, 0)") {
+      } else if (node.shadowRoot || css.webkitTextFillColor !== "rgba(0, 0, 0, 0)") {
         throw new MaskChangedError();
       }
     }
@@ -78,13 +78,13 @@ export function hideTarget(element: Element, contentOnly: boolean) {
 }
 
 export function measureMasks(masks: readonly Mask[]): MaskFrame {
-  const frame: MaskFrame = { clientWidth: innerWidth, clientHeight: innerHeight, masks: [] };
-  return { ...frame, masks: masks.flatMap(mask => {
+  const pixels = masks.flatMap(mask => {
     const rect = maskRect(mask);
     const style = mask.style;
     if (!rect || (style.kind !== "blur" && style.kind !== "solid")) return [];
     return [{ rect, style }];
-  }) };
+  });
+  return { clientWidth: innerWidth, clientHeight: innerHeight, masks: pixels };
 }
 
 export async function captureMaskedFrame(
@@ -96,6 +96,13 @@ export async function captureMaskedFrame(
   const original = await capture();
   verify();
   const after = measureMasks(masks);
-  if (JSON.stringify(before) !== JSON.stringify(after)) throw new MaskChangedError();
+  if (before.clientWidth !== after.clientWidth || before.clientHeight !== after.clientHeight ||
+      before.masks.length !== after.masks.length || before.masks.some(({ rect }, index) => {
+        const next = after.masks[index].rect;
+        return rect.left !== next.left || rect.top !== next.top ||
+          rect.right !== next.right || rect.bottom !== next.bottom;
+      })) {
+    throw new MaskChangedError();
+  }
   return redactPng(original, before);
 }

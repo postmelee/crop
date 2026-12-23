@@ -27,6 +27,7 @@ export function createMaskEditor(
   const history = new MaskHistory<Mask>();
   let editing = false;
   let initial: readonly Mask[] = [];
+  let invalidTarget = false;
   let style: MaskStyle = { kind: "blur", radius: 8 };
   let down: { x: number; y: number; id: number } | null = null;
   let effects: ReturnType<typeof hideTarget>[] = [];
@@ -85,7 +86,13 @@ export function createMaskEditor(
   const done = button("maskDone", () => finish(false));
   done.className = "crop-mask-done";
   const count = document.createElement("strong");
-  bar.append(choices, strength, colors, count, undo, redo, reset, done, hint);
+  const dock = button("maskMove", () => {
+    bar.classList.toggle("crop-mask-top");
+  });
+  dock.title = msg("maskMove");
+  dock.setAttribute("aria-label", dock.title);
+  dock.textContent = "↕";
+  bar.append(choices, strength, colors, count, undo, redo, reset, dock, done, hint);
 
   function choose(next: MaskStyle) {
     style = next;
@@ -106,6 +113,7 @@ export function createMaskEditor(
     host.dataset.maskEditing = "true";
     host.focus({ preventScroll: true });
     choose(style);
+    if (invalidTarget) hint.textContent = msg("maskChanged");
     draw();
   }
 
@@ -131,10 +139,18 @@ export function createMaskEditor(
 
   function sync() {
     restore();
+    invalidTarget = false;
+    choose(style);
     for (const mask of history.current) {
       if ("element" in mask && (mask.style.kind === "content" || mask.style.kind === "element")) {
-        if (mask.element.isConnected) {
-          effects.push(hideTarget(mask.element, mask.style.kind === "content"));
+        try {
+          if (!mask.element.isConnected) throw new MaskChangedError();
+          const effect = hideTarget(mask.element, mask.style.kind === "content");
+          effects.push(effect);
+          effect.verify();
+        } catch {
+          invalidTarget = true;
+          hint.textContent = msg("maskChanged");
         }
       }
     }
@@ -168,6 +184,8 @@ export function createMaskEditor(
   function target(event: PointerEvent) {
     let node = probe({ x: event.clientX, y: event.clientY });
     if (event.altKey && node?.parentElement) node = node.parentElement;
+    // SVG child shapes inherit fill independently of HTML text.
+    if (style.kind === "content") node = node?.closest("svg") ?? node;
     if (!node || node.matches("html,body") || node === host || node.contains(host)) return null;
     return node;
   }
@@ -209,7 +227,10 @@ export function createMaskEditor(
   }
 
   function pointer(event: PointerEvent) {
-    if (control(event) && !down) return true;
+    if (control(event) && !down) {
+      hover.hidden = true;
+      return true;
+    }
     if (!editing) return false;
     event.preventDefault();
     event.stopPropagation();
@@ -220,7 +241,10 @@ export function createMaskEditor(
       try { toggle(event); } finally { down = null; hover.hidden = true; }
     } else if (event.type === "pointermove") {
       const element = target(event);
-      const rect = drag(event) ?? (element?.getClientRects().length ? targetRect(element) : null);
+      let rect = drag(event);
+      if (!rect && element) {
+        try { rect = targetRect(element); } catch { rect = null; }
+      }
       hover.hidden = !rect;
       if (rect) place(hover, rect);
     }
@@ -230,11 +254,11 @@ export function createMaskEditor(
   function keyboard(event: KeyboardEvent) {
     const key = event.key.toLowerCase();
     const command = event.ctrlKey || event.metaKey;
-    if (key === "h" && !command && !event.altKey) {
+    if ((key === "h" || event.code === "KeyH") && !command && !event.altKey) {
       if (!event.repeat) editing ? finish(false) : begin();
     } else if (!editing) return false;
     else if (key === "escape") finish(true);
-    else if (command && key === "z") (event.shiftKey ? redo : undo).click();
+    else if (command && (key === "z" || event.code === "KeyZ")) (event.shiftKey ? redo : undo).click();
     else if (key === "enter" && !control(event)) finish(false);
     else {
       if (!control(event)) event.stopPropagation();
@@ -253,7 +277,7 @@ export function createMaskEditor(
     get editing() { return editing; },
     get masks() { return history.current; },
     verify() {
-      if (!host.isConnected || document.hidden) throw new MaskChangedError();
+      if (invalidTarget || !host.isConnected || document.hidden) throw new MaskChangedError();
       for (const effect of effects) effect.verify();
     }
   };

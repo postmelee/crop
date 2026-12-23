@@ -147,6 +147,9 @@
     "message": "저장 실패. 다시 시도하세요.",
     "description": "Status message shown when save fails."
   },
+  "maskMove": {
+    "message": "도구 모음 위아래 이동"
+  },
   "maskTitle": {
     "message": "가리기"
   },

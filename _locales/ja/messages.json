@@ -147,6 +147,9 @@
     "message": "保存に失敗しました。もう一度お試しください。",
     "description": "Status message shown when save fails."
   },
+  "maskMove": {
+    "message": "ツールバーを上下に移動"
+  },
   "maskTitle": {
     "message": "マスク"
   },

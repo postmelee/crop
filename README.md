@@ -50,6 +50,23 @@ shortcuts in `chrome://extensions/shortcuts`.
 5. Click Copy to write a PNG to the clipboard, or Save to download a PNG.
 6. Press Escape or use Cancel to close the overlay without capturing.
 
+## Redact before capture (v0.2.0)
+
+Open crop and choose **Redact** or press `H`, even after selecting a capture area.
+Pick a style, then click elements. Alt-click (Option on Mac) selects a parent.
+Click again to remove a mark. **Blur** is the default. Set the strength before
+selecting. **Hide content** keeps backgrounds and borders. **Hide element**
+leaves the space empty. **Solid color** paints black or white. Blur and solid
+color also work on dragged rectangles fixed to the document.
+
+Mix styles, undo, redo or clear. Use ↕ to move the toolbar. Choose **Done** or
+press `H` to apply, or `Esc` to discard this edit. Capture as usual. Redacted
+downloads use a timestamp instead of the page title.
+
+**Cover sensitive details generously with solid color and check the PNG.**
+Blur can leave information recognizable. Page styles, background images and
+moving content may leave details visible. Clear and reselect if a target changes.
+
 ## Load from source for development
 
 Use this path when developing `crop`, testing local changes, or loading an

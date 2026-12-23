@@ -1103,7 +1103,7 @@
   left: 50%;
   bottom: 14px;
   transform: translateX(-50%);
-  width: max-content;
+  width: 800px;
   max-width: calc(100vw - 40px);
   max-height: calc(100vh - 54px);
   overflow: auto;
@@ -1151,3 +1151,5 @@
   .crop-mode-button { min-width: 0; }
   .crop-mask-selected { padding: 6px; }
 }
+
+.crop-mask-bar.crop-mask-top { top: 14px; bottom: auto; }
