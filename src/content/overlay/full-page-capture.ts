@@ -85,6 +85,7 @@ export interface FullPageCaptureLoopResult {
 }
 
 export interface FullPageCaptureLoopOptions {
+  readonly signal?: AbortSignal;
   readonly captureVisibleTab: () => Promise<string>;
   readonly readMetrics?: () => FullPageMetrics;
   readonly scrollTo?: (x: number, y: number) => void | Promise<void>;
@@ -378,7 +379,26 @@ async function captureTiles(
           await waitForPaint();
         }
 
-        dataUrl = await options.captureVisibleTab();
+        const { signal } = options;
+        signal?.throwIfAborted();
+        try {
+          dataUrl = await options.captureVisibleTab();
+        } catch (error) {
+          if (!(error instanceof Error) ||
+              !error.message.includes("MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND")) {
+            throw error;
+          }
+
+          // Keep this tile in place and the overlay hidden for one quota window.
+          await waitForCaptureQuota(signal);
+          signal?.throwIfAborted();
+          if (typeof document !== "undefined" && document.hidden) {
+            throw error;
+          }
+          verifyCaptureMetrics(measured, readMetrics());
+          dataUrl = await options.captureVisibleTab();
+        }
+        signal?.throwIfAborted();
       } finally {
         if (options.setOverlayHidden) {
           options.setOverlayHidden(false);
@@ -431,6 +451,21 @@ export function createCapturedFullPageTile(input: {
     destinationCssRect: input.tile.destinationCssRect,
     captureViewportCssSize: input.metrics.captureViewportCssSize
   };
+}
+
+function waitForCaptureQuota(signal?: AbortSignal): Promise<void> {
+  signal?.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, 1100);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 function verifyCaptureMetrics(before: FullPageMetrics, after: FullPageMetrics): FullPageMetrics {

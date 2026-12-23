@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   captureFullPageTiles,
   capturePageRectTiles,
@@ -16,6 +16,86 @@ import {
   MAX_CAPTURE_AREA,
   MAX_CAPTURE_DIMENSION
 } from "../../../src/shared/stitch-image";
+
+describe("tile capture quota", () => {
+  const quota = new Error("This request exceeds the MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND quota.");
+
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  function setup() {
+    let y = 0;
+    const controller = new AbortController();
+    const captureVisibleTab = vi.fn(async () => String(y));
+    const setOverlayHidden = vi.fn();
+    const scrollTo = (_x: number, top: number) => { y = top; };
+    const readMetrics = () => createFullPageMetrics({
+      viewportWidth: 300, viewportHeight: 400, scrollHeight: 800, scrollY: y
+    });
+    const start = () => captureFullPageTiles({
+      signal: controller.signal, readMetrics, scrollTo, setOverlayHidden,
+      waitForPaint: async () => {}, captureVisibleTab
+    });
+    return { controller, captureVisibleTab, setOverlayHidden, scrollTo, readMetrics, start };
+  }
+
+  it("retries just the rejected tile after a quota window without revealing the overlay", async () => {
+    const t = setup();
+    t.captureVisibleTab.mockResolvedValueOnce("first").mockRejectedValueOnce(quota);
+    const result = t.start();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(t.captureVisibleTab).toHaveBeenCalledTimes(2);
+    expect(t.setOverlayHidden).toHaveBeenLastCalledWith(true);
+    expect(t.readMetrics().scrollY).toBe(400);
+    await vi.runAllTimersAsync();
+    expect((await result).tiles.map(tile => tile.dataUrl)).toEqual(["first", "400"]);
+    expect(t.captureVisibleTab).toHaveBeenCalledTimes(3);
+    expect(t.setOverlayHidden).toHaveBeenLastCalledWith(false);
+    expect(t.readMetrics().scrollY).toBe(0);
+  });
+
+  it("propagates a second rejection without restarting the capture", async () => {
+    const t = setup();
+    t.captureVisibleTab.mockRejectedValue(quota);
+    const check = expect(t.start()).rejects.toBe(quota);
+    await vi.runAllTimersAsync();
+    await check;
+    expect(t.captureVisibleTab).toHaveBeenCalledTimes(2);
+    expect(t.setOverlayHidden).toHaveBeenLastCalledWith(false);
+  });
+
+  it("cancels the wait immediately and restores scroll on Escape", async () => {
+    const t = setup();
+    t.captureVisibleTab.mockResolvedValueOnce("first").mockRejectedValueOnce(quota);
+    const check = expect(t.start()).rejects.toMatchObject({ name: "AbortError" });
+    await vi.advanceTimersByTimeAsync(100);
+    t.controller.abort();
+    await check;
+    expect(vi.getTimerCount()).toBe(0);
+    expect(t.captureVisibleTab).toHaveBeenCalledTimes(2);
+    expect(t.readMetrics().scrollY).toBe(0);
+    expect(t.setOverlayHidden).toHaveBeenLastCalledWith(false);
+  });
+
+  it("does not capture a different viewport after waiting", async () => {
+    const t = setup();
+    t.captureVisibleTab.mockRejectedValueOnce(quota);
+    const check = expect(t.start()).rejects.toThrow("Viewport changed");
+    await vi.advanceTimersByTimeAsync(100);
+    t.scrollTo(0, 20);
+    await vi.runAllTimersAsync();
+    await check;
+    expect(t.captureVisibleTab).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not retry permission failures", async () => {
+    const t = setup();
+    const denied = new Error("Permission denied");
+    t.captureVisibleTab.mockRejectedValue(denied);
+    await expect(t.start()).rejects.toBe(denied);
+    expect(t.captureVisibleTab).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe("full page capture helpers", () => {
   it("plans negative RTL offsets and preserves a scrolled origin", () => {

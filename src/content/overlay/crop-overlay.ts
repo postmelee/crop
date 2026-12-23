@@ -237,6 +237,7 @@ export function mountCropOverlay(): void {
   host.id = ROOT_ID;
   host.setAttribute(ROOT_ATTRIBUTE, "true");
   const captureHost = host as CropCaptureHost;
+  const captureLifetime = new AbortController();
 
   const shadowRoot = host.attachShadow({ mode: "open" });
   let template: CropOverlayTemplate | null = null;
@@ -285,6 +286,7 @@ export function mountCropOverlay(): void {
     }
 
     overlayRemoved = true;
+    captureLifetime.abort();
     window.removeEventListener("keydown", handleKeyDown, true);
     window.removeEventListener("pointerdown", handlePointerDown, true);
     window.removeEventListener("pointermove", handlePointerMove, true);
@@ -1000,6 +1002,7 @@ export function mountCropOverlay(): void {
 
       const captureResult = await capturePageRectTiles({
         pageRect: selectedRect,
+        signal: captureLifetime.signal,
         captureVisibleTab: captureVisibleTabDataUrl,
         setOverlayHidden: setCaptureOverlayHidden,
         setScrollBehaviorDisabled: setCaptureScrollBehaviorDisabled,
@@ -1095,6 +1098,7 @@ export function mountCropOverlay(): void {
       setCaptureDocumentChromeSuppressed(true);
 
       captureResult = await captureFullPageTiles({
+        signal: captureLifetime.signal,
         captureVisibleTab: captureVisibleTabDataUrl,
         setOverlayHidden: setCaptureOverlayHidden,
         setScrollBehaviorDisabled: setCaptureScrollBehaviorDisabled,
