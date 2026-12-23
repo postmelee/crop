@@ -338,8 +338,13 @@ async function captureTiles(
   createTilePlan: (metrics: FullPageMetrics) => FullPageTilePlan
 ): Promise<FullPageCaptureLoopResult> {
   const readMetrics = options.readMetrics ?? readFullPageMetrics;
-  const scrollTo = options.scrollTo ?? defaultScrollTo;
+  const move = options.scrollTo ?? defaultScrollTo;
+  const scrollTo = (x: number, y: number) => {
+    options.signal?.throwIfAborted();
+    return move(x, y);
+  };
   const waitForPaint = options.waitForPaint ?? waitForNextPaint;
+  options.signal?.throwIfAborted();
   const initialMetrics = readMetrics();
   const plan = createTilePlan(initialMetrics);
   const tiles: CapturedFullPageTile[] = [];
@@ -356,6 +361,7 @@ async function captureTiles(
       await scrollTo(tile.scrollX, tile.scrollY);
       await waitForPaint();
 
+      options.signal?.throwIfAborted();
       if (options.beforeCaptureTile) {
         await options.beforeCaptureTile(tile, index);
         await waitForPaint();
@@ -411,6 +417,7 @@ async function captureTiles(
         }
       }
 
+      options.signal?.throwIfAborted();
       tiles.push(
         createCapturedFullPageTile({
           tile,
@@ -426,7 +433,8 @@ async function captureTiles(
     };
   } finally {
     try {
-      await scrollTo(initialMetrics.scrollX, initialMetrics.scrollY);
+      // Restoration must still run when the capture signal is aborted.
+      await move(initialMetrics.scrollX, initialMetrics.scrollY);
       await waitForPaint();
     } finally {
       restoreSnap?.();

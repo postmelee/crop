@@ -836,5 +836,13 @@ function cropVisibleViewport(rect, viewport) {
         </article>
       `;
     </script>
+    <section data-crop-fixture="overlay-layers">
+      <button onclick="document.querySelector('#crop-modal').showModal()">모달 열기</button>
+      <dialog id="crop-modal"><form method="dialog"><button>닫기</button></form></dialog>
+      <button popovertarget="crop-popover">팝오버 열기</button>
+      <aside popover id="crop-popover" style="margin:0;inset:0 0 auto auto;width:320px;height:150px">
+        메뉴 겹침 확인
+      </aside>
+    </section>
   </body>
 </html>
