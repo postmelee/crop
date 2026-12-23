@@ -257,6 +257,18 @@ describe("Phase 6 overlay regression coverage", () => {
     ).toEqual(visualRect);
   });
 
+  it("keeps both off-screen ends of a narrow tall element in page coordinates", () => {
+    const viewport = new WindowDimensions({
+      clientWidth: 800, clientHeight: 600, scrollY: 420, scrollHeight: 2400
+    });
+    const element = fixtureElement("article", firefoxRectFromEdges(40, -320, 340, 880));
+    expect(getBestRectForElement(asElement(element), {
+      windowDimensions: viewport,
+      coordinateSpace: "page",
+      thresholds: { maxDetectWidth: 1000, maxDetectHeight: 700 }
+    })).toEqual(firefoxRectFromEdges(40, 100, 340, 1300));
+  });
+
   it("does not auto-select an initial oversized element beyond Firefox thresholds", () => {
     const viewport = new WindowDimensions({
       clientWidth: 1341,

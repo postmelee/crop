@@ -151,6 +151,17 @@ export function getBestRectForElement(
     }
 
     if (isTooLarge(rawRect, thresholds)) {
+      // Only relax the height limit for a direct candidate extending past the viewport.
+      // Never promote an existing child to the tall wrapper or expand it via siblings.
+      if (
+        rawRect.width <= thresholds.maxDetectWidth &&
+        (rawRect.top < 0 || rawRect.bottom > windowDimensions.clientHeight)
+      ) {
+        if (!selectedRect && node.tagName !== "BODY" && node.tagName !== "HTML") {
+          return candidateRect;
+        }
+        break;
+      }
       if (selectedRect) {
         attemptExtend = true;
       }
