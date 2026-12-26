@@ -30,7 +30,23 @@ export class MaskHistory<T> {
 export interface MaskFrame {
   clientWidth: number;
   clientHeight: number;
+  pixelRatio: number;
   masks: readonly PixelMask[];
+}
+
+export class MaskChangedError extends Error {
+  constructor() { super("Redaction target changed."); }
+}
+
+export function verifyMaskBitmap(frame: MaskFrame, width: number, height: number): void {
+  // innerWidth and innerHeight round CSS pixels at fractional browser zoom.
+  const ratio = frame.pixelRatio;
+  const tolerance = Math.ceil(ratio);
+  if (!Number.isFinite(ratio) || ratio <= 0 || width <= 0 || height <= 0 ||
+      Math.abs(width - frame.clientWidth * ratio) > tolerance ||
+      Math.abs(height - frame.clientHeight * ratio) > tolerance) {
+    throw new MaskChangedError();
+  }
 }
 
 export function maskPixels(rect: CropRectLike, frame: MaskFrame, width: number, height: number) {
@@ -50,6 +66,7 @@ export async function redactPng(dataUrl: string, frame: MaskFrame): Promise<stri
   const image = new Image();
   image.src = dataUrl;
   await image.decode();
+  verifyMaskBitmap(frame, image.naturalWidth, image.naturalHeight);
   const canvas = document.createElement("canvas");
   const width = canvas.width = image.naturalWidth;
   const height = canvas.height = image.naturalHeight;

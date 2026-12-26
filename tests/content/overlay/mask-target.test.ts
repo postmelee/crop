@@ -4,6 +4,7 @@ import { rectFromEdges } from "../../../src/shared/rect";
 
 describe("redaction capture guards", () => {
   beforeEach(() => {
+    vi.stubGlobal("devicePixelRatio", 1);
     vi.stubGlobal("innerWidth", 800);
     vi.stubGlobal("innerHeight", 500);
     vi.stubGlobal("scrollY", 300);
@@ -11,6 +12,20 @@ describe("redaction capture guards", () => {
     vi.stubGlobal("document", {});
   });
   afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("cancels pixel masking on pinch zoom or a display scale change", async () => {
+    const mask: Mask = { area: rectFromEdges(0, 320, 400, 360), style: { kind: "solid", color: "#000000" } };
+    const capture = vi.fn(async () => {
+      vi.stubGlobal("devicePixelRatio", 2);
+      return "raw";
+    });
+    vi.stubGlobal("visualViewport", { scale: 1.5 });
+    await expect(captureMaskedFrame([mask], () => {}, capture)).rejects.toThrow(MaskChangedError);
+    expect(capture).not.toHaveBeenCalled();
+    vi.stubGlobal("visualViewport", { scale: 1, offsetLeft: 0, offsetTop: 0 });
+    await expect(captureMaskedFrame([mask], () => {}, capture)).rejects.toThrow(MaskChangedError);
+    expect(capture).toHaveBeenCalledOnce();
+  });
 
   it("reprojects manual areas on each scroll, including RTL", () => {
     expect(maskRect({ area: rectFromEdges(-40, 240, 200, 480),

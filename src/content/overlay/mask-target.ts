@@ -1,14 +1,11 @@
 import { projectIframeViewportRectToParentViewport } from "../../firefox-derived/overlay-helpers";
 import { pageRectToViewportRect, type CropRect } from "../../shared/rect";
-import { redactPng, type MaskFrame, type MaskStyle, type PixelStyle } from "../../shared/redaction";
+import { MaskChangedError, redactPng, type MaskFrame, type MaskStyle, type PixelStyle } from "../../shared/redaction";
+export { MaskChangedError };
 
 export type Mask =
   | { element: Element; style: MaskStyle }
   | { area: CropRect; style: PixelStyle };
-
-export class MaskChangedError extends Error {
-  constructor() { super("Redaction target changed."); }
-}
 
 export function targetRect(element: Element): CropRect | null {
   const bounds = element.getBoundingClientRect();
@@ -84,7 +81,11 @@ export function measureMasks(masks: readonly Mask[]): MaskFrame {
     if (!rect || (style.kind !== "blur" && style.kind !== "solid")) return [];
     return [{ rect, style }];
   });
-  return { clientWidth: innerWidth, clientHeight: innerHeight, masks: pixels };
+  const viewport = globalThis.visualViewport;
+  if (pixels.length && viewport && (viewport.scale !== 1 || viewport.offsetLeft || viewport.offsetTop)) {
+    throw new MaskChangedError();
+  }
+  return { clientWidth: innerWidth, clientHeight: innerHeight, pixelRatio: globalThis.devicePixelRatio, masks: pixels };
 }
 
 export async function captureMaskedFrame(
@@ -96,7 +97,8 @@ export async function captureMaskedFrame(
   const original = await capture();
   verify();
   const after = measureMasks(masks);
-  if (before.clientWidth !== after.clientWidth || before.clientHeight !== after.clientHeight ||
+  if (before.pixelRatio !== after.pixelRatio ||
+      before.clientWidth !== after.clientWidth || before.clientHeight !== after.clientHeight ||
       before.masks.length !== after.masks.length || before.masks.some(({ rect }, index) => {
         const next = after.masks[index].rect;
         return rect.left !== next.left || rect.top !== next.top ||

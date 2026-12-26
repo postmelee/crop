@@ -171,10 +171,6 @@ interface CapturePageChromeSuppressionOptions {
   readonly preserveElements?: ReadonlySet<HTMLElement>;
 }
 
-interface CropCaptureHost extends HTMLElement {
-  __cropLastCaptureResult?: CropCapturePipelineResult;
-}
-
 declare const chrome: CropContentChromeApi | undefined;
 
 const FALLBACK_ACTIONS_SIZE: ElementSize = {
@@ -274,7 +270,6 @@ export function mountCropOverlay(): void {
   const host = document.createElement("div");
   host.id = ROOT_ID;
   host.setAttribute(ROOT_ATTRIBUTE, "true");
-  const captureHost = host as CropCaptureHost;
   const previousFocus = document.activeElement;
   const captureLifetime = new AbortController();
 
@@ -305,6 +300,8 @@ export function mountCropOverlay(): void {
     }
 
     overlayRemoved = true;
+    previewCaptureResult = null;
+    setPreviewCaptureResult(null);
     parentObserver?.disconnect();
     captureLifetime.abort();
     masks.restore();
@@ -334,6 +331,7 @@ export function mountCropOverlay(): void {
   };
 
   const handleKeyDown = (event: KeyboardEvent): void => {
+    if (!event.isTrusted) return;
     if (!pendingCapture && !previewCaptureResult &&
         ["idle", "hovering", "selected"].includes(overlayState.status) && masks.keyboard(event)) {
       return;
@@ -614,6 +612,7 @@ export function mountCropOverlay(): void {
   };
 
   const handleClick = (event: MouseEvent): void => {
+    if (!event.isTrusted) return;
     if (pendingCapture) {
       event.preventDefault();
       event.stopPropagation();
@@ -625,6 +624,7 @@ export function mountCropOverlay(): void {
       event.stopPropagation();
       return;
     }
+    if (!event.composedPath().includes(host)) return;
     const action = getCropActionFromEvent(event);
 
     if (action) {
@@ -962,7 +962,6 @@ export function mountCropOverlay(): void {
   };
 
   const recordCaptureSuccess = (result: CropCapturePipelineResult): void => {
-    captureHost.__cropLastCaptureResult = result;
     host.dataset.cropCaptureStatus = "ok";
     host.dataset.cropCaptureAction = result.action;
     host.dataset.cropCaptureMode = result.mode;
@@ -2275,6 +2274,7 @@ function getCropActionFromEvent(event: Event): CropAction | null {
       continue;
     }
 
+    if (!(eventTarget.getRootNode() instanceof ShadowRoot)) break;
     const action = eventTarget.dataset.cropAction;
 
     if (action === "copy" || action === "save" || action === "cancel" || action === "retry") {
@@ -2291,6 +2291,7 @@ function getCropModeFromEvent(event: Event): CaptureMode | null {
       continue;
     }
 
+    if (!(eventTarget.getRootNode() instanceof ShadowRoot)) break;
     const mode = eventTarget.dataset.cropMode;
 
     if (mode === "visible" || mode === "full-page") {

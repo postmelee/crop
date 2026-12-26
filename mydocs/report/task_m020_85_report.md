@@ -4,14 +4,14 @@
 
 ## 작업 요약
 
-#85를 네 단계로 진행했다. 캡처할 때 여러 요소를 클릭해 기본 블러, 내용 숨기기, 요소 숨기기, 불투명 색상으로 가릴 수 있다. 복사와 저장에 같은 처리를 적용한다.
+#85를 여섯 단계로 진행했다. 캡처할 때 여러 요소를 클릭해 기본 블러, 내용 숨기기, 요소 숨기기, 불투명 색상으로 가릴 수 있다. 복사와 저장에 같은 처리를 적용한다.
 
 ## 변경 파일 목록과 영향 범위
 
 | 경로 | 변경 요약 | 영향 범위 |
 |---|---|---|
 | src/shared/redaction.ts | 편집 이력, 배율 변환, 블러와 단색 합성 | 가리기 있는 화면과 타일 |
-| src/content/overlay/{mask-editor,mask-target,mask-toolbar,crop-template,crop-overlay}.ts, crop-overlay.css | 도구, DOM 대상과 임시 스타일, 캡처 연결과 복원 | 선택 전후, 미리보기, 내보내기 |
+| src/content/overlay/{mask-editor,mask-target,mask-toolbar,crop-template,crop-overlay}.ts, crop-overlay.css, preview-content.css | 도구, DOM 대상과 임시 스타일, 캡처 연결과 복원 | 선택 전후, 미리보기, 내보내기 |
 | _locales, README 언어별 파일, PRIVACY.md | 네 언어로 사용법과 한계 안내 | 사용자 |
 | manifest.json, package.json, package-lock.json | 버전 일치 | 로컬 확장과 ZIP |
 | tests/shared, tests/content/overlay, tests/fixtures/redaction.html | 단위 테스트와 브라우저 검증 페이지 | 회귀 검사 |
@@ -29,7 +29,7 @@
 |---|---|---|
 | 버전 | 0.1.1 | 0.2.0 |
 | 가리기 스타일 | 0 | 4 |
-| 자동 테스트 | 253 | 262 |
+| 자동 테스트 | 253 | 267 |
 | 확장 권한 | 4 | 4 |
 
 ## 검증 결과
@@ -55,6 +55,9 @@
 - [Stage 3](../working/task_m020_85_stage3.md)에서 타입 검사, 테스트 19개 파일 261건, 빌드, diff와 ZIP 검사, Chrome 실사용 검증을 통과했다.
 - [Stage 4](../working/task_m020_85_stage4.md)에서 UI 변경 후 테스트 262건과 패키지 검사, 레이아웃 160건, Chrome 159 실사용과 전체 페이지 미리보기를 확인했다. 복사·저장과 Chrome 149 실측은 Stage 3에서 진행했다.
 
+- [Stage 5](../working/task_m020_85_stage5.md)에서 도구를 축소하고 중앙 안내 겹침과 이동 오류를 수정했다. 176회 이동 오류가 88건에서 0건으로 줄었다.
+- [Stage 6](../working/task_m020_85_stage6.md)에서 이미지와 타일을 분리하고 배율 불일치 시 출력을 차단했다. 두 Chrome 버전의 실제 복사와 저장이 2560×3640으로 일치했다.
+
 ## 잔여 위험과 후속 작업
 
 ### 잔여 위험
@@ -67,4 +70,4 @@
 
 ## 작업지시자 승인 요청
 
-이슈 등록부터 PR 게시까지 일괄 승인받았으며 가리기 화면 개선과 PR 갱신도 승인받았다. 병합과 정식 릴리즈, 스토어 게시는 이번 작업에서 제외한다.
+이슈 등록부터 PR 게시까지 일괄 승인받았으며 가리기 화면 개선과 PR 갱신도 승인받았다. 12월 26일 5·6단계 게시와 병합을 승인했다. 정식 릴리즈 준비는 #87에서 진행한다.
