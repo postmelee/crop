@@ -19,6 +19,17 @@ const viewport = new WindowDimensions({
 });
 
 describe("getElementFromPoint", () => {
+  it("maps a scaled iframe in both directions and clips the child at the frame", () => {
+    const iframe = Object.assign(fixtureElement("iframe", rectFromEdges(20, 30, 222, 152)), {
+      offsetWidth: 404, offsetHeight: 244, clientWidth: 400, clientHeight: 240,
+      clientLeft: 2, clientTop: 2
+    });
+    expect(projectPointIntoIframeViewport(asElement(iframe)!, 71, 81)).toEqual({ x: 100, y: 100 });
+    expect(projectIframeViewportRectToParentViewport(
+      asElement(iframe)!, rectFromEdges(-10, 0, 200, 450)
+    )).toEqual(rectFromEdges(21, 31, 121, 151));
+  });
+
   it("returns the element from a normal document hit-test", () => {
     const target = fixtureElement("div", rectFromEdges(10, 10, 120, 80));
     const result = getElementFromPoint(20, 20, asDocument(new FixtureDocument(target)));
@@ -258,6 +269,33 @@ describe("getBestRectForElement", () => {
         previousRect: rectFromEdges(40, 40, 160, 90)
       })
     ).toEqual(rectFromEdges(40, 40, 160, 90));
+  });
+
+  it.each([
+    [-300, 900],
+    [-700, 500],
+    [100, 1300]
+  ])("keeps the full height from %i to %i at the width limit", (top, bottom) => {
+    const rect = rectFromEdges(0, top, 1000, bottom);
+    const target = fixtureElement("section", rect);
+    expect(getBestRectForElement(asElement(target), { windowDimensions: viewport })).toEqual(rect);
+  });
+
+  it("does not turn empty page background into a document-wide selection", () => {
+    const body = fixtureElement("body", rectFromEdges(0, 0, 800, 4500));
+    expect(getBestRectForElement(asElement(body), { windowDimensions: viewport })).toBeNull();
+  });
+
+  it("rejects a tall element one pixel beyond the width limit", () => {
+    const target = fixtureElement("section", rectFromEdges(0, -300, 1001, 900));
+    expect(getBestRectForElement(asElement(target), { windowDimensions: viewport })).toBeNull();
+  });
+
+  it("keeps a usable short child when considering a tall narrow parent", () => {
+    const parent = fixtureElement("section", rectFromEdges(0, 0, 600, 1500));
+    const child = parent.append(fixtureElement("div", rectFromEdges(10, 20, 90, 40)));
+    expect(getBestRectForElement(asElement(child), { windowDimensions: viewport }))
+      .toEqual(rectFromEdges(10, 20, 90, 40));
   });
 
   it("rejects the initial element when it is larger than thresholds", () => {

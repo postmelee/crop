@@ -75,6 +75,17 @@ describe("extension i18n messages", () => {
     expect(getCropMessage("resizeHandleLabel", "Top right")).toBe("Top right resize handle");
   });
 
+  it("describes the mask count and the parent selection shortcut in every locale", () => {
+    expect(getCropMessage("maskCount", "2")).toBe("Areas masked · 2");
+    expect(getCropMessage("maskDomHint", "Option")).toContain("Option-click");
+    for (const locale of localeNames) {
+      const messages = readLocaleMessages(locale);
+      expect(messages.maskCount.message).toContain("$count$");
+      expect(messages.maskDomHint.message).toContain("$key$");
+      expect(messages.maskContentDetail.message).not.toBe(messages.maskElementDetail.message);
+    }
+  });
+
   it("uses chrome.i18n messages when the extension API is available", () => {
     const calls: Array<{
       readonly name: string;

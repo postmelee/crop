@@ -1,9 +1,12 @@
 # crop Privacy Policy
 
-Last updated: June 6, 2026
+Last updated: December 23, 2026
 
 This privacy policy applies to `crop`, a Chrome Manifest V3 extension for
 selecting and capturing screenshots from the current page.
+
+This policy applies to `crop` v0.2.0 and later, unless it is replaced by a
+newer policy.
 
 ## Summary
 
@@ -28,6 +31,17 @@ data in the active tab:
 
 This processing is limited to the extension's single purpose: selecting and
 capturing screenshots from the current page.
+
+## Redaction
+
+During an editing session, crop keeps references to selected elements, mask
+positions and undo history in memory. Hiding content or elements temporarily
+changes page styles and attributes. These changes may be visible to the page.
+Closing the overlay removes the temporary styles and attributes. Blur and
+solid color are applied locally to captured pixels before preview or export.
+The browser may hold unmodified screenshot data in memory during processing.
+The extension does not save redaction history between sessions. Redacted
+downloads omit the page title. Review the PNG before sharing sensitive data.
 
 ## Data Collection And Sharing
 
@@ -87,10 +101,13 @@ For questions, issues, or source information, use the public repository:
 
 # crop 개인정보처리방침
 
-최종 업데이트: 2026년 6월 6일
+최종 업데이트: 2026년 12월 23일
 
 이 개인정보처리방침은 현재 페이지에서 스크린샷을 선택하고 캡처하는
 Chrome Manifest V3 확장 프로그램 `crop`에 적용됩니다.
+
+이 방침은 더 새로운 방침으로 대체되기 전까지 `crop` v0.2.0 및 이후
+버전에 적용됩니다.
 
 ## 요약
 
@@ -117,6 +134,15 @@ Chrome Manifest V3 확장 프로그램 `crop`에 적용됩니다.
 
 이 처리는 현재 페이지에서 스크린샷을 선택하고 캡처한다는 확장 프로그램의
 단일 목적에 한정됩니다.
+
+## 가리기
+
+편집 중 선택한 요소 참조, 가림 위치, 실행 취소 이력을 메모리에 보관합니다.
+내용과 요소 숨기기는 페이지 속성과 스타일을 임시로 변경하며 페이지가 이를 감지할 수 있습니다.
+오버레이를 닫으면 추가한 속성과 스타일을 제거합니다. 블러와 단색은 미리보기나 내보내기 전에
+브라우저에서 캡처 픽셀에 적용합니다. 처리 중 원본 이미지가 메모리에 일시적으로 남을 수 있습니다.
+편집 이력을 세션 간 저장하지 않으며 가린 파일 이름에서 페이지 제목을 제외합니다.
+민감정보를 공유하기 전에 PNG를 확인하세요.
 
 ## 데이터 수집과 공유
 
@@ -177,10 +203,13 @@ Chrome은 `chrome://` 페이지와 Chrome Web Store 페이지 같은 제한된
 
 # crop プライバシーポリシー
 
-最終更新日: 2026年6月6日
+最終更新日: 2026年12月23日
 
 このプライバシーポリシーは、現在のページからスクリーンショットを
 選択してキャプチャする Chrome Manifest V3 拡張機能 `crop` に適用されます。
+
+このポリシーは、より新しいポリシーに置き換えられるまで、`crop` v0.2.0
+以降に適用されます。
 
 ## 概要
 
@@ -207,6 +236,15 @@ Chrome은 `chrome://` 페이지와 Chrome Web Store 페이지 같은 제한된
 
 この処理は、現在のページからスクリーンショットを選択してキャプチャする
 という拡張機能の単一目的に限定されます。
+
+## マスク
+
+編集中は選択した要素への参照、位置、取り消し履歴をメモリに保持します。
+内容や要素を隠す際にページのスタイルと属性を一時的に変更します。ページはこの変更を検知できます。
+オーバーレイを閉じると追加したスタイルと属性を削除します。ぼかしと塗りつぶしはプレビューや出力の前に
+ブラウザー内で画像に適用します。処理中は元の画像がメモリに残ることがあります。
+編集履歴を次のセッションに保存せず、マスクした画像のファイル名にページのタイトルを使いません。
+共有前に PNG を確認してください。
 
 ## データの収集と共有
 
@@ -268,10 +306,12 @@ Chrome は `chrome://` ページや Chrome Web Store ページなどの制限さ
 
 # crop 隐私政策
 
-最后更新日期: 2026年6月6日
+最后更新日期: 2026年12月23日
 
 本隐私政策适用于 `crop`，这是一款用于从当前页面选择并捕获截图的
 Chrome Manifest V3 扩展程序。
+
+除非被更新的政策取代，本政策适用于 `crop` v0.2.0 及更高版本。
 
 ## 概要
 
@@ -293,6 +333,12 @@ Chrome Manifest V3 扩展程序。
 - 由你的明确截图操作生成的 PNG 图片。
 
 这些处理仅限于扩展程序的单一目的: 从当前页面选择并捕获截图。
+
+## 遮盖
+
+编辑时，扩展在内存中保留选中元素的引用、遮盖位置和撤销历史。隐藏内容或元素会临时修改页面样式和属性，
+页面可以检测到这些变化。关闭覆盖层时会移除添加的样式和属性。模糊和纯色在预览或导出前由浏览器在本地应用到截图像素。
+处理过程中内存中可能暂时保留原始图像。编辑历史不会跨会话保存，遮盖后的文件名不包含页面标题。分享前请检查 PNG。
 
 ## 数据收集与共享
 

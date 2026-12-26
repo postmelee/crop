@@ -501,6 +501,18 @@
     </style>
   </head>
   <body>
+    <script>
+      // ?snap으로 일반 문서와 동일한 화면 크기에서 스크롤 스냅을 비교한다.
+      if (new URLSearchParams(location.search).has("snap")) {
+        document.documentElement.style.scrollSnapType = "y mandatory";
+        for (let i = 1; i <= 5; i++) {
+          const marker = document.createElement("section");
+          marker.style.cssText = "height:80vh;scroll-snap-align:start";
+          marker.textContent = "스크롤 스냅 " + i;
+          document.body.append(marker);
+        }
+      }
+    </script>
     <header class="fixture-sticky" data-crop-fixture="sticky-header">
       <strong>crop Phase 6 edge case fixture</strong>
       <nav aria-label="fixture sections">
@@ -824,5 +836,13 @@ function cropVisibleViewport(rect, viewport) {
         </article>
       `;
     </script>
+    <section data-crop-fixture="overlay-layers">
+      <button onclick="document.querySelector('#crop-modal').showModal()">모달 열기</button>
+      <dialog id="crop-modal"><form method="dialog"><button>닫기</button></form></dialog>
+      <button popovertarget="crop-popover">팝오버 열기</button>
+      <aside popover id="crop-popover" style="margin:0;inset:0 0 auto auto;width:320px;height:150px">
+        메뉴 겹침 확인
+      </aside>
+    </section>
   </body>
 </html>

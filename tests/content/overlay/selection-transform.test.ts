@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { rectFromEdges } from "../../../src/firefox-derived/window-dimensions";
 import {
+  constrainSelection,
   DEFAULT_MIN_SELECTION_SIZE,
   SELECTION_RESIZE_HIT_AREA,
   SELECTION_KEYBOARD_FAST_STEP,
@@ -16,6 +17,16 @@ import {
 
 describe("selection transform helpers", () => {
   const rect = rectFromEdges(10, 20, 110, 80);
+
+  it("preserves move size and clips resize edges against the document, including RTL", () => {
+    const bounds = rectFromEdges(0, 0, 800, 1800);
+    const moved = rectFromEdges(-65, 150, 105, 240);
+    expect(constrainSelection(moved, bounds, true)).toEqual(rectFromEdges(0, 150, 170, 240));
+    expect(constrainSelection(moved, bounds, false)).toEqual(rectFromEdges(0, 150, 105, 240));
+    expect(constrainSelection(rectFromEdges(700, 1700, 900, 2000), bounds, true))
+      .toEqual(rectFromEdges(600, 1500, 800, 1800));
+    expect(constrainSelection(moved, rectFromEdges(-800, 0, 800, 1800), true)).toEqual(moved);
+  });
 
   it("recognizes the supported Firefox-style resize handles", () => {
     expect(isSelectionResizeHandle("north")).toBe(true);

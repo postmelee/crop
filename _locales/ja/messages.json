@@ -131,6 +131,14 @@
     "message": "スクリーンショットをコピーしました！",
     "description": "Toast shown after copying a screenshot."
   },
+  "captureFailureRetryHint": {
+    "message": "キャプチャできませんでした。もう一度お試しください。",
+    "description": "Capture failed before an image was available."
+  },
+  "clipboardUnavailable": {
+    "message": "このページではコピーできません。代わりに画像を保存してください。",
+    "description": "Alternative when clipboard writing is unavailable."
+  },
   "copyFailureSaveHint": {
     "message": "コピーに失敗しました。代わりに保存できます。",
     "description": "Status message shown when copy fails."
@@ -138,5 +146,92 @@
   "saveFailureRetryHint": {
     "message": "保存に失敗しました。もう一度お試しください。",
     "description": "Status message shown when save fails."
+  },
+  "maskMove": {
+    "message": "ツールバーを上下に移動"
+  },
+  "maskTitle": {
+    "message": "マスク"
+  },
+  "maskBlur": {
+    "message": "ぼかし"
+  },
+  "maskStrength": {
+    "message": "ぼかしの強さ"
+  },
+  "maskContent": {
+    "message": "内容を隠す"
+  },
+  "maskElement": {
+    "message": "要素を隠す"
+  },
+  "maskSolid": {
+    "message": "塗りつぶし"
+  },
+  "maskBlack": {
+    "message": "黒"
+  },
+  "maskWhite": {
+    "message": "白"
+  },
+  "maskDone": {
+    "message": "撮影に戻る"
+  },
+  "maskUndo": {
+    "message": "元に戻す"
+  },
+  "maskRedo": {
+    "message": "やり直す"
+  },
+  "maskReset": {
+    "message": "すべて解除"
+  },
+  "maskHint": {
+    "message": "要素をクリックするか、範囲をドラッグします。"
+  },
+  "maskDomHint": {
+    "message": "要素をクリック。$key$＋クリックで親要素を選択。",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "maskChanged": {
+    "message": "マスクを確認できません。すべて解除して再選択してください。"
+  },
+  "maskCount": {
+    "message": "マスク $count$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "maskRemove": {
+    "message": "もう一度クリックすると解除できます。"
+  },
+  "maskBlurDetail": {
+    "message": "輪郭をぼかす"
+  },
+  "maskContentDetail": {
+    "message": "背景と枠を残す"
+  },
+  "maskElementDetail": {
+    "message": "空間だけ残す"
+  },
+  "maskSolidDetail": {
+    "message": "機密情報向け"
+  },
+  "maskNext": {
+    "message": "次の選択から適用"
+  },
+  "maskDiscard": {
+    "message": "今回の編集を取り消す"
+  },
+  "maskDragError": {
+    "message": "ドラッグにはぼかしまたは塗りつぶしを選んでください。"
   }
 }

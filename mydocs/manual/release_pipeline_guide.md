@@ -33,7 +33,9 @@ Dashboard 입력값 자체는 `mydocs/tech/task_m030_37_chrome_web_store_dashboa
 - release PR은 `devel -> main`으로만 만든다.
 - `main` merge, tag/GitHub Release, Chrome Web Store `Submit for review`는 각각 별도 승인 후 진행한다.
 - Chrome Web Store에 올릴 ZIP은 `npm run build`, `npm run package:cws`, `npm run verify:cws`를 같은 기준 브랜치에서 다시 실행해 만든다.
-- Store 제출용 privacy policy URL은 `main` 또는 release tag 기준 stable URL이어야 한다.
+- Chrome Web Store Privacy URL 기본값은 `https://github.com/postmelee/crop/blob/main/PRIVACY.md`다.
+- release tag URL은 GitHub Release note, 감사 기록, 특정 version snapshot 확인용으로 사용한다. Store Dashboard Privacy URL을 tag URL로 바꾸려면 별도 승인을 받는다.
+- release마다 `PRIVACY.md`의 Last updated와 적용 version 문구를 최신 release 기준으로 확인한다.
 - GitHub Release body는 `mydocs/_templates/github_release_note.md`를 기준으로 작성하고, 검증된 notes file을 `gh release create --notes-file`에 전달한다.
 - `devel` URL 또는 작업 브랜치 URL을 최종 `PRIVACY.md` URL로 제출하지 않는다.
 - `Submit for review` 직전에는 #37 Dashboard guide와 이 문서의 중단 기준을 모두 확인한다.
@@ -85,18 +87,20 @@ npm run typecheck
 npm test
 npm run package:cws
 npm run verify:cws
-unzip -l /tmp/crop-0.1.0-cws.zip
-unzip -Z1 /tmp/crop-0.1.0-cws.zip
+unzip -l /tmp/crop-{version}-cws.zip
+unzip -Z1 /tmp/crop-{version}-cws.zip
 ```
 
 확인할 기준:
 
 - `devel`이 최신 원격 상태다.
 - CI와 동일한 명령이 로컬에서 통과한다.
-- `/tmp/crop-0.1.0-cws.zip` root에 `manifest.json`이 있다.
+- `/tmp/crop-{version}-cws.zip` root에 `manifest.json`이 있다.
 - ZIP에 `.DS_Store`, `__MACOSX`, `node_modules`, `mydocs`, repository root 문서/config가 없다.
 - `manifest.json` 권한은 `activeTab`, `scripting`, `clipboardWrite`, `downloads` 범위를 유지한다.
-- `PRIVACY.md`가 `main` 반영 후 제출 URL 후보에 포함될 내용을 갖고 있다.
+- `PRIVACY.md`가 `main` 반영 후 `https://github.com/postmelee/crop/blob/main/PRIVACY.md`에서 제출 URL로 사용할 내용을 갖고 있다.
+- `PRIVACY.md`의 Last updated와 적용 version 문구가 이번 release version 기준이다.
+- `PRIVACY.md`의 privacy/data handling 설명이 실제 권한과 local processing/no server upload/no telemetry 기준과 충돌하지 않는다.
 - Chrome Web Store Dashboard에서 필요한 screenshot, video, small promotional image 준비 상태가 확인됐다.
 
 ## Release PR 절차
@@ -124,9 +128,10 @@ Release PR이 merge되기 전에는 Chrome Web Store `Submit for review`를 누�
 
 - `main`이 release PR merge commit을 포함한다.
 - `npm run build`, `npm run package:cws`, `npm run verify:cws`를 `main` 기준으로 다시 실행했다.
-- `/tmp/crop-0.1.0-cws.zip`가 `main` 기준으로 재생성됐다.
-- `https://github.com/postmelee/crop/blob/main/PRIVACY.md`가 Dashboard에 제출할 privacy policy URL로 유효하다.
-- tag URL을 privacy policy URL로 쓰려면 tag 생성 후 `https://github.com/postmelee/crop/blob/{tag}/PRIVACY.md`가 유효한지 확인한다.
+- `/tmp/crop-{version}-cws.zip`가 `main` 기준으로 재생성됐다.
+- `https://github.com/postmelee/crop/blob/main/PRIVACY.md`가 Dashboard에 제출할 Chrome Web Store Privacy URL로 유효하다.
+- `PRIVACY.md`의 Last updated와 적용 version 문구가 release tag 기준과 일치한다.
+- tag URL을 privacy policy URL로 쓰도록 별도 승인됐다면 tag 생성 후 `https://github.com/postmelee/crop/blob/{tag}/PRIVACY.md`가 유효한지 확인한다.
 - release note에는 Store 제출 ZIP 생성 명령, asset, SHA-256 checksum, privacy URL, Chrome Web Store 상태, verification 결과를 적는다.
 
 GitHub Release/tag 생성은 별도 승인된 release 단계에서 수행한다.
@@ -140,7 +145,9 @@ GitHub Release body는 `mydocs/_templates/github_release_note.md`를 복사해 r
 - release tag와 release commit이 확정됐다.
 - release 기준에서 `npm run build`, `npm run typecheck`, `npm test`, `npm run package:cws`, `npm run verify:cws`가 통과했다.
 - release asset 이름, URL 후보, byte size, SHA-256 checksum을 확인했다.
-- `main` 또는 release tag 기준 `PRIVACY.md` URL을 확인했다.
+- Chrome Web Store Privacy URL 기본값인 `https://github.com/postmelee/crop/blob/main/PRIVACY.md`를 확인했다.
+- release tag URL을 release note 또는 감사 기록에 적는 경우 `https://github.com/postmelee/crop/blob/{tag}/PRIVACY.md`가 유효한지 확인했다.
+- `PRIVACY.md`의 Last updated와 적용 version 문구를 최신 release 기준으로 확인했다.
 - Chrome Web Store 상태를 `published`, `submitted for review`, `draft only`, `not submitted` 중 하나로 기록할 수 있다.
 - rollback 또는 follow-up 기준을 적을 수 있다.
 
@@ -166,15 +173,16 @@ GitHub 자동 release notes와 `.github/release.yml`은 현재 baseline이 아�
 Dashboard draft 입력은 release PR 이전에도 준비할 수 있다. 단, 다음 값은 release 기준이 확정되기 전까지 최종 제출값으로 보지 않는다.
 
 - package upload ZIP
-- privacy policy URL
+- privacy policy URL. 기본값은 `https://github.com/postmelee/crop/blob/main/PRIVACY.md`이며, tag URL은 별도 승인 전까지 최종 Dashboard 값으로 보지 않는다.
 - release/tag 기준 설명
 
 `Submit for review` 가능 조건:
 
 - `devel -> main` release PR이 merge됐다.
-- `main` 또는 release tag 기준 `PRIVACY.md` URL이 Dashboard에 입력됐다.
+- `https://github.com/postmelee/crop/blob/main/PRIVACY.md`가 Dashboard의 Chrome Web Store Privacy URL로 입력됐다. tag URL을 쓰는 경우에는 별도 승인과 tag URL 유효성 확인이 끝났다.
+- `PRIVACY.md`의 Last updated와 적용 version 문구가 이번 release 기준이다.
 - `npm run build`, `npm run package:cws`, `npm run verify:cws`를 release 기준에서 통과했다.
-- `/tmp/crop-0.1.0-cws.zip`를 Dashboard에 업로드했다.
+- `/tmp/crop-{version}-cws.zip`를 Dashboard에 업로드했다.
 - Store screenshot, localized screenshot/video, global fallback asset, small promotional image 준비 상태가 확인됐다.
 - #37 Dashboard guide의 privacy disclosure, permission justification, distribution, deferred publishing 확인이 끝났다.
 - 제출 직전 작업지시자 승인이 있다.
@@ -185,7 +193,9 @@ Dashboard draft 입력은 release PR 이전에도 준비할 수 있다. 단, 다
 
 아래 중 하나라도 해당하면 Chrome Web Store `Submit for review`를 누르지 않는다.
 
-- `main` 또는 release tag 기준 `PRIVACY.md` URL이 아직 유효하지 않다.
+- `https://github.com/postmelee/crop/blob/main/PRIVACY.md`가 아직 유효하지 않다.
+- tag URL을 Dashboard에 쓰도록 별도 승인됐지만 release tag 기준 `PRIVACY.md` URL이 아직 유효하지 않다.
+- `PRIVACY.md`의 Last updated 또는 적용 version 문구가 이번 release 기준이 아니다.
 - release 기준 ZIP을 재생성하지 않았다.
 - `npm run verify:cws`가 실패했다.
 - ZIP에 `.DS_Store`, `__MACOSX`, `node_modules`, `mydocs`, repository root 문서/config가 포함된다.

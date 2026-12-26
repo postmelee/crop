@@ -131,6 +131,14 @@
     "message": "스크린샷이 복사되었습니다!",
     "description": "Toast shown after copying a screenshot."
   },
+  "captureFailureRetryHint": {
+    "message": "캡처하지 못했습니다. 다시 시도하세요.",
+    "description": "Capture failed before an image was available."
+  },
+  "clipboardUnavailable": {
+    "message": "이 페이지에서는 복사할 수 없습니다. 대신 저장하세요.",
+    "description": "Alternative when clipboard writing is unavailable."
+  },
   "copyFailureSaveHint": {
     "message": "복사 실패. 대신 저장할 수 있습니다.",
     "description": "Status message shown when copy fails."
@@ -138,5 +146,92 @@
   "saveFailureRetryHint": {
     "message": "저장 실패. 다시 시도하세요.",
     "description": "Status message shown when save fails."
+  },
+  "maskMove": {
+    "message": "도구 모음 위아래 이동"
+  },
+  "maskTitle": {
+    "message": "가리기"
+  },
+  "maskBlur": {
+    "message": "블러"
+  },
+  "maskStrength": {
+    "message": "블러 강도"
+  },
+  "maskContent": {
+    "message": "내용 숨기기"
+  },
+  "maskElement": {
+    "message": "요소 숨기기"
+  },
+  "maskSolid": {
+    "message": "색상 가리기"
+  },
+  "maskBlack": {
+    "message": "검정"
+  },
+  "maskWhite": {
+    "message": "흰색"
+  },
+  "maskDone": {
+    "message": "캡처로 돌아가기"
+  },
+  "maskUndo": {
+    "message": "실행 취소"
+  },
+  "maskRedo": {
+    "message": "다시 실행"
+  },
+  "maskReset": {
+    "message": "모두 지우기"
+  },
+  "maskHint": {
+    "message": "요소를 클릭하거나 범위를 드래그하세요."
+  },
+  "maskDomHint": {
+    "message": "요소를 클릭하세요. $key$ + 클릭으로 바깥 요소를 선택해요.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "maskChanged": {
+    "message": "가린 영역을 확인할 수 없습니다. 모두 지우고 다시 선택하세요."
+  },
+  "maskCount": {
+    "message": "가린 곳 $count$개",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "maskRemove": {
+    "message": "다시 클릭하면 가리기가 해제돼요."
+  },
+  "maskBlurDetail": {
+    "message": "흐리게 표시"
+  },
+  "maskContentDetail": {
+    "message": "배경과 테두리 유지"
+  },
+  "maskElementDetail": {
+    "message": "빈자리만 유지"
+  },
+  "maskSolidDetail": {
+    "message": "민감정보에 권장"
+  },
+  "maskNext": {
+    "message": "다음 선택에 적용"
+  },
+  "maskDiscard": {
+    "message": "이번 편집 취소"
+  },
+  "maskDragError": {
+    "message": "범위를 드래그하려면 블러나 색상 가리기를 선택하세요."
   }
 }
