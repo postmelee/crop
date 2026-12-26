@@ -40,6 +40,9 @@ const qualityMatrix = readFileSync(
   "utf8"
 );
 const overlayCss = readFileSync(
+  resolve(testDir, "../../../src/content/overlay/preview-content.css"),
+  "utf8"
+) + readFileSync(
   resolve(testDir, "../../../src/content/overlay/crop-overlay.css"),
   "utf8"
 );
@@ -585,6 +588,17 @@ describe("Phase 6 overlay regression coverage", () => {
     expect(overlayCss).toMatch(/\.crop-actions \{[\s\S]*?z-index: var\(--crop-layer-highest\);/);
   });
 
+  it("paints redactions behind the prompt and keeps the hover outline above them", () => {
+    expect(overlayCss).toMatch(/\.crop-masks\s*\{[^}]*z-index:\s*-1;/);
+    expect(overlayCss).toMatch(/\.crop-mask-hover\s*\{[^}]*z-index:\s*var\(--crop-layer-lowest\);/);
+  });
+
+  it("anchors the redaction toolbar to only one edge at a time", () => {
+    expect(overlayCss).not.toMatch(/\.crop-mask-bar\s*\{[^}]*\b(?:top|bottom|inset):/);
+    expect(overlayCss).toMatch(/\.crop-mask-bar:not\(\.crop-mask-top\)\s*\{\s*bottom:\s*14px;\s*\}/);
+    expect(overlayCss).toMatch(/\.crop-mask-bar\.crop-mask-top\s*\{\s*top:\s*14px;\s*\}/);
+  });
+
   it("uses iframe hit-test rects as parent viewport rects before page conversion", () => {
     expect(overlayRuntime).toContain("viewportRectToPageRect");
     expect(overlayRuntime).toContain("if (hit.rect) {");
@@ -671,6 +685,18 @@ describe("Phase 6 overlay regression coverage", () => {
     expect(overlayCss).toContain("outline: 2px solid var(--crop-firefox-focus-outline-color);");
   });
 
+  it("isolates preview pixels and ignores synthetic capture commands", () => {
+    expect(overlayTemplate).toContain('surface.attachShadow({ mode: "closed" })');
+    expect(overlayTemplate).toContain("content.append(style, image, tiled);");
+    expect(overlayTemplate).not.toContain("surface.append(image, tiled)");
+    expect(overlayRuntime).not.toContain("__cropLastCaptureResult");
+    for (const handler of ["handleKeyDown", "handleClick"]) {
+      const start = overlayRuntime.indexOf(`const ${handler} =`);
+      expect(start).toBeGreaterThan(0);
+      expect(overlayRuntime.slice(start, start + 130)).toContain("if (!event.isTrusted) return;");
+    }
+  });
+
   it("wires full page mode to a Firefox-style capture preview pipeline", () => {
     expect(overlayTemplate).toContain('label: getCropMessage("modeFullPage")');
     expect(overlayTemplate).toContain('mode: "full-page"');
@@ -687,7 +713,6 @@ describe("Phase 6 overlay regression coverage", () => {
     expect(overlayTemplate).not.toContain("function createRetryIconSvg");
     expect(overlayTemplate).toContain('image.className = "crop-preview-image";');
     expect(overlayTemplate).toContain('tiled.className = "crop-preview-tiled";');
-    expect(overlayTemplate).toContain("surface.append(image, tiled);");
     expect(overlayCss).toContain(".crop-preview");
     expect(overlayCss).toContain(".crop-preview-dialog");
     expect(overlayCss).toContain("--crop-preview-backdrop-block: clamp(32px, 6vh, 72px);");
@@ -831,7 +856,7 @@ describe("Phase 6 overlay regression coverage", () => {
     const previewActionBlock = overlayRuntime.slice(previewActionStart, previewActionEnd);
 
     expect(previewActionBlock).toContain("writePngDataUrlToClipboard(result.dataUrl)");
-    expect(previewActionBlock).toContain("requestPngDownload(result.dataUrl, document.title)");
+    expect(previewActionBlock).toContain("requestPngDownload(result.dataUrl, masks.masks.length ? \"\" : document.title)");
     expect(previewActionBlock).not.toContain("previewModel");
     expect(previewActionBlock).not.toContain("template.preview");
   });

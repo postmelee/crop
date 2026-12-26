@@ -1,3 +1,5 @@
+import { createMaskEditor } from "./mask-editor";
+import { captureMaskedFrame, MaskChangedError } from "./mask-target";
 import {
   createCropOverlayTemplate,
   createCropToastTemplate,
@@ -169,10 +171,6 @@ interface CapturePageChromeSuppressionOptions {
   readonly preserveElements?: ReadonlySet<HTMLElement>;
 }
 
-interface CropCaptureHost extends HTMLElement {
-  __cropLastCaptureResult?: CropCapturePipelineResult;
-}
-
 declare const chrome: CropContentChromeApi | undefined;
 
 const FALLBACK_ACTIONS_SIZE: ElementSize = {
@@ -272,7 +270,6 @@ export function mountCropOverlay(): void {
   const host = document.createElement("div");
   host.id = ROOT_ID;
   host.setAttribute(ROOT_ATTRIBUTE, "true");
-  const captureHost = host as CropCaptureHost;
   const previousFocus = document.activeElement;
   const captureLifetime = new AbortController();
 
@@ -303,8 +300,11 @@ export function mountCropOverlay(): void {
     }
 
     overlayRemoved = true;
+    previewCaptureResult = null;
+    setPreviewCaptureResult(null);
     parentObserver?.disconnect();
     captureLifetime.abort();
+    masks.restore();
     window.removeEventListener("keydown", handleKeyDown, true);
     window.removeEventListener("pointerdown", handlePointerDown, true);
     window.removeEventListener("pointermove", handlePointerMove, true);
@@ -331,6 +331,11 @@ export function mountCropOverlay(): void {
   };
 
   const handleKeyDown = (event: KeyboardEvent): void => {
+    if (!event.isTrusted) return;
+    if (!pendingCapture && !previewCaptureResult &&
+        ["idle", "hovering", "selected"].includes(overlayState.status) && masks.keyboard(event)) {
+      return;
+    }
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
@@ -388,6 +393,7 @@ export function mountCropOverlay(): void {
   };
 
   const handlePointerMove = (event: PointerEvent): void => {
+    if (!pendingCapture && masks.pointer(event)) return;
     const pointer = {
       x: event.clientX,
       y: event.clientY
@@ -433,6 +439,7 @@ export function mountCropOverlay(): void {
   };
 
   const handlePointerDown = (event: PointerEvent): void => {
+    if (!pendingCapture && masks.pointer(event)) return;
     if (pendingCapture) {
       event.preventDefault();
       event.stopPropagation();
@@ -546,6 +553,7 @@ export function mountCropOverlay(): void {
   };
 
   const handlePointerUp = (event: PointerEvent): void => {
+    if (!pendingCapture && masks.pointer(event)) return;
     if (isSelectionAdjusting(overlayState)) {
       event.preventDefault();
       event.stopPropagation();
@@ -604,11 +612,19 @@ export function mountCropOverlay(): void {
   };
 
   const handleClick = (event: MouseEvent): void => {
+    if (!event.isTrusted) return;
     if (pendingCapture) {
       event.preventDefault();
       event.stopPropagation();
       return;
     }
+    if (masks.control(event)) return;
+    if (masks.editing) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (!event.composedPath().includes(host)) return;
     const action = getCropActionFromEvent(event);
 
     if (action) {
@@ -712,7 +728,7 @@ export function mountCropOverlay(): void {
     host.dataset.cropCaptureStatus = "error";
     host.dataset.cropCaptureError = formatCaptureError(error);
     if (template) {
-      template.modeStatus.textContent = getCropMessage("captureFailureRetryHint");
+      template.modeStatus.textContent = getCropMessage(error instanceof MaskChangedError ? "maskChanged" : "captureFailureRetryHint");
       template.modeError.hidden = false;
     }
   };
@@ -830,7 +846,7 @@ export function mountCropOverlay(): void {
         if (host.dataset.cropCaptureStatus === "pending") {
           host.dataset.cropCaptureStatus = "error";
           host.dataset.cropCaptureError = formatCaptureError(error);
-          setActionStatus(getCropMessage("captureFailureRetryHint"));
+          setActionStatus(getCropMessage(error instanceof MaskChangedError ? "maskChanged" : "captureFailureRetryHint"));
         } else {
           recordCaptureFailure(error, action);
         }
@@ -874,7 +890,7 @@ export function mountCropOverlay(): void {
         return;
       }
 
-      const filename = await requestPngDownload(result.dataUrl, document.title);
+      const filename = await requestPngDownload(result.dataUrl, masks.masks.length ? "" : document.title);
       host.dataset.cropDownloadStatus = "ok";
       host.dataset.cropDownloadFilename = filename;
       removeOverlay();
@@ -939,14 +955,13 @@ export function mountCropOverlay(): void {
       return;
     }
 
-    const filename = await requestPngDownload(result.dataUrl, document.title);
+    const filename = await requestPngDownload(result.dataUrl, masks.masks.length ? "" : document.title);
     host.dataset.cropDownloadStatus = "ok";
     host.dataset.cropDownloadFilename = filename;
     removeOverlay();
   };
 
   const recordCaptureSuccess = (result: CropCapturePipelineResult): void => {
-    captureHost.__cropLastCaptureResult = result;
     host.dataset.cropCaptureStatus = "ok";
     host.dataset.cropCaptureAction = result.action;
     host.dataset.cropCaptureMode = result.mode;
@@ -1021,17 +1036,13 @@ export function mountCropOverlay(): void {
 
       await waitForNextPaint();
       captureLifetime.signal.throwIfAborted();
-      const captureResponse = await requestVisibleTabCapture();
+      const dataUrl = await captureVisibleTabDataUrl();
       captureLifetime.signal.throwIfAborted();
-
-      if (!captureResponse.ok) {
-        throw new Error(captureResponse.error);
-      }
 
       return {
         viewportRect,
         cropResult: await cropPngDataUrl({
-          dataUrl: captureResponse.dataUrl,
+          dataUrl,
           viewportCropRect: viewportRect,
           viewportCssSize: captureViewportCssSize
         })
@@ -1117,17 +1128,13 @@ export function mountCropOverlay(): void {
 
       await waitForNextPaint();
       captureLifetime.signal.throwIfAborted();
-      const captureResponse = await requestVisibleTabCapture();
+      const dataUrl = await captureVisibleTabDataUrl();
       captureLifetime.signal.throwIfAborted();
-
-      if (!captureResponse.ok) {
-        throw new Error(captureResponse.error);
-      }
 
       return {
         viewportRect,
         cropResult: await cropPngDataUrl({
-          dataUrl: captureResponse.dataUrl,
+          dataUrl,
           viewportCropRect: viewportRect,
           viewportCssSize: captureViewportCssSize
         })
@@ -1214,7 +1221,10 @@ export function mountCropOverlay(): void {
     };
   };
 
-  const captureVisibleTabDataUrl = async (): Promise<string> => {
+  const captureVisibleTabDataUrl = (): Promise<string> =>
+    captureMaskedFrame(masks.masks, masks.verify, getRawViewport);
+
+  const getRawViewport = async (): Promise<string> => {
     const response = await requestVisibleTabCapture();
 
     if (!response.ok) {
@@ -1634,6 +1644,8 @@ export function mountCropOverlay(): void {
   };
 
   const handleViewportChange = (): void => {
+    if (masks.masks.length && !pendingCapture) masks.draw();
+    if (masks.editing) return;
     if (overlayState.status === "idle" || overlayState.status === "hovering") {
       if (lastPointer) {
         queueHoverUpdate(lastPointer);
@@ -1757,8 +1769,15 @@ export function mountCropOverlay(): void {
   };
 
   template = createCropOverlayTemplate(shadowRoot);
+  const masks = createMaskEditor(host, template, point => getPageElementFromPoint(point, host).element);
+  window.addEventListener("pagehide", removeOverlay, { signal: captureLifetime.signal });
+  const hostObserver = new MutationObserver(() => {
+    if (!host.isConnected) removeOverlay();
+  });
+  captureLifetime.signal.addEventListener("abort", () => hostObserver.disconnect(), { once: true });
   host.tabIndex = -1;
   showOverlayHost(host);
+  hostObserver.observe(document.documentElement, { childList: true });
   const parent = host.parentElement;
   if (parent && parent !== document.documentElement) {
     // A site can dismiss or unmount its menu while our window listeners are active.
@@ -2255,6 +2274,7 @@ function getCropActionFromEvent(event: Event): CropAction | null {
       continue;
     }
 
+    if (!(eventTarget.getRootNode() instanceof ShadowRoot)) break;
     const action = eventTarget.dataset.cropAction;
 
     if (action === "copy" || action === "save" || action === "cancel" || action === "retry") {
@@ -2271,6 +2291,7 @@ function getCropModeFromEvent(event: Event): CaptureMode | null {
       continue;
     }
 
+    if (!(eventTarget.getRootNode() instanceof ShadowRoot)) break;
     const mode = eventTarget.dataset.cropMode;
 
     if (mode === "visible" || mode === "full-page") {

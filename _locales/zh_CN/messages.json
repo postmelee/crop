@@ -146,5 +146,92 @@
   "saveFailureRetryHint": {
     "message": "保存失败。请重试。",
     "description": "Status message shown when save fails."
+  },
+  "maskMove": {
+    "message": "上下移动工具栏"
+  },
+  "maskTitle": {
+    "message": "遮盖"
+  },
+  "maskBlur": {
+    "message": "模糊"
+  },
+  "maskStrength": {
+    "message": "模糊强度"
+  },
+  "maskContent": {
+    "message": "隐藏内容"
+  },
+  "maskElement": {
+    "message": "隐藏元素"
+  },
+  "maskSolid": {
+    "message": "纯色"
+  },
+  "maskBlack": {
+    "message": "黑色"
+  },
+  "maskWhite": {
+    "message": "白色"
+  },
+  "maskDone": {
+    "message": "返回截图"
+  },
+  "maskUndo": {
+    "message": "撤销"
+  },
+  "maskRedo": {
+    "message": "重做"
+  },
+  "maskReset": {
+    "message": "全部清除"
+  },
+  "maskHint": {
+    "message": "点击元素或拖动选择区域。"
+  },
+  "maskDomHint": {
+    "message": "点击元素，按 $key$ 点击选择父元素。",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "maskChanged": {
+    "message": "无法验证遮盖区域。请全部清除后重新选择。"
+  },
+  "maskCount": {
+    "message": "已遮盖 $count$ 处",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "maskRemove": {
+    "message": "再次点击已遮盖区域即可取消。"
+  },
+  "maskBlurDetail": {
+    "message": "模糊细节"
+  },
+  "maskContentDetail": {
+    "message": "保留背景和边框"
+  },
+  "maskElementDetail": {
+    "message": "仅保留位置"
+  },
+  "maskSolidDetail": {
+    "message": "推荐用于敏感信息"
+  },
+  "maskNext": {
+    "message": "应用于下次选择"
+  },
+  "maskDiscard": {
+    "message": "取消本次编辑"
+  },
+  "maskDragError": {
+    "message": "如需拖动选择区域，请选择模糊或纯色。"
   }
 }

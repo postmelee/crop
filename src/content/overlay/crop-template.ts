@@ -1,3 +1,4 @@
+import previewStyles from "./preview-content.css?raw";
 import overlayStyles from "./crop-overlay.css?raw";
 import {
   SELECTION_RESIZE_HANDLES,
@@ -293,6 +294,7 @@ function createPreviewTemplate(): CropPreviewTemplate {
   const image = document.createElement("img");
   image.className = "crop-preview-image";
   image.alt = getCropMessage("previewImageAlt");
+  image.draggable = false;
 
   const tiled = document.createElement("div");
   tiled.className = "crop-preview-tiled";
@@ -323,7 +325,12 @@ function createPreviewTemplate(): CropPreviewTemplate {
   primaryActionGroup.append(copyButton, saveButton);
   actions.append(secondaryActionGroup, primaryActionGroup, status);
   footer.append(actions);
-  surface.append(image, tiled);
+  // The surrounding controls remain reachable for event routing and re-injection.
+  // Keep PNG URLs out of the DOM tree accessible through the page's shadowRoot.
+  const content = surface.attachShadow({ mode: "closed" });
+  const style = document.createElement("style");
+  style.textContent = previewStyles;
+  content.append(style, image, tiled);
   dialog.append(footer, surface);
   container.append(dialog);
 
@@ -422,7 +429,7 @@ function getAccelShortcut(key: string): string {
   return isMacLikePlatform() ? `⌘${key}` : `Ctrl+${key}`;
 }
 
-function isMacLikePlatform(): boolean {
+export function isMacLikePlatform(): boolean {
   const platform = globalThis.navigator?.platform ?? "";
 
   return /Mac|iPhone|iPad|iPod/i.test(platform);

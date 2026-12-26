@@ -146,5 +146,92 @@
   "saveFailureRetryHint": {
     "message": "Save failed. Try again.",
     "description": "Status message shown when save fails."
+  },
+  "maskMove": {
+    "message": "Move toolbar to the opposite edge"
+  },
+  "maskTitle": {
+    "message": "Redact"
+  },
+  "maskBlur": {
+    "message": "Blur"
+  },
+  "maskStrength": {
+    "message": "Blur radius"
+  },
+  "maskContent": {
+    "message": "Hide content"
+  },
+  "maskElement": {
+    "message": "Hide element"
+  },
+  "maskSolid": {
+    "message": "Solid color"
+  },
+  "maskBlack": {
+    "message": "Black"
+  },
+  "maskWhite": {
+    "message": "White"
+  },
+  "maskDone": {
+    "message": "Back to capture"
+  },
+  "maskUndo": {
+    "message": "Undo"
+  },
+  "maskRedo": {
+    "message": "Redo"
+  },
+  "maskReset": {
+    "message": "Clear all"
+  },
+  "maskHint": {
+    "message": "Click an element or drag over an area."
+  },
+  "maskDomHint": {
+    "message": "Click an element. $key$-click to select its parent.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "maskChanged": {
+    "message": "Cannot verify a mask. Clear and reselect the targets."
+  },
+  "maskCount": {
+    "message": "Areas masked · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "maskRemove": {
+    "message": "Click a masked area again to remove it."
+  },
+  "maskBlurDetail": {
+    "message": "Soften details"
+  },
+  "maskContentDetail": {
+    "message": "Keep background"
+  },
+  "maskElementDetail": {
+    "message": "Leave a gap"
+  },
+  "maskSolidDetail": {
+    "message": "For sensitive data"
+  },
+  "maskNext": {
+    "message": "For new selections"
+  },
+  "maskDiscard": {
+    "message": "Discard these edits"
+  },
+  "maskDragError": {
+    "message": "Choose Blur or Solid color to drag over an area."
   }
 }
