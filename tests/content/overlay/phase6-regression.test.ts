@@ -585,6 +585,17 @@ describe("Phase 6 overlay regression coverage", () => {
     expect(overlayCss).toMatch(/\.crop-actions \{[\s\S]*?z-index: var\(--crop-layer-highest\);/);
   });
 
+  it("paints redactions behind the prompt and keeps the hover outline above them", () => {
+    expect(overlayCss).toMatch(/\.crop-masks\s*\{[^}]*z-index:\s*-1;/);
+    expect(overlayCss).toMatch(/\.crop-mask-hover\s*\{[^}]*z-index:\s*var\(--crop-layer-lowest\);/);
+  });
+
+  it("anchors the redaction toolbar to only one edge at a time", () => {
+    expect(overlayCss).not.toMatch(/\.crop-mask-bar\s*\{[^}]*\b(?:top|bottom|inset):/);
+    expect(overlayCss).toMatch(/\.crop-mask-bar:not\(\.crop-mask-top\)\s*\{\s*bottom:\s*14px;\s*\}/);
+    expect(overlayCss).toMatch(/\.crop-mask-bar\.crop-mask-top\s*\{\s*top:\s*14px;\s*\}/);
+  });
+
   it("uses iframe hit-test rects as parent viewport rects before page conversion", () => {
     expect(overlayRuntime).toContain("viewportRectToPageRect");
     expect(overlayRuntime).toContain("if (hit.rect) {");

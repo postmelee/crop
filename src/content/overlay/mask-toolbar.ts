@@ -3,10 +3,10 @@ import type { MaskStyle } from "../../shared/redaction";
 import { isMacLikePlatform } from "./crop-template";
 
 const tools = [
-  ["blur", "maskBlur", "maskBlurDetail"],
-  ["content", "maskContent", "maskContentDetail"],
-  ["element", "maskElement", "maskElementDetail"],
-  ["solid", "maskSolid", "maskSolidDetail"]
+  ["blur", "maskBlur", "maskBlurDetail", "M12 2C9 6 5 10 5 14a7 7 0 0 0 14 0c0-4-4-8-7-12ZM9 14a3 3 0 0 0 3 3"],
+  ["content", "maskContent", "maskContentDetail", "M5 8V5h14v3M12 5v4m0 6v4m-3 0h6M3 3l18 18"],
+  ["element", "maskElement", "maskElementDetail", "M8 4H4v4m0 3v2m0 3v4h4m3 0h2m3 0h4v-4m0-3v-2m0-3V4h-4m-3 0h-2"],
+  ["solid", "maskSolid", "maskSolidDetail", "M4 5h16v14H4z"]
 ] as const;
 
 function icon(path: string) {
@@ -20,10 +20,9 @@ function icon(path: string) {
   return svg;
 }
 
-function part(className: string, text = "") {
+function part(className: string) {
   const node = document.createElement("span");
   node.className = "crop-mask-" + className;
-  node.textContent = text;
   return node;
 }
 
@@ -38,8 +37,10 @@ export function maskButton(label: CropI18nMessageName, action: () => void, short
 
 function iconButton(label: CropI18nMessageName, path: string, action: () => void, shortcut?: string) {
   const button = maskButton(label, action, shortcut);
-  button.title ||= msg(label);
+  button.dataset.tip = button.title || msg(label);
+  button.removeAttribute("title");
   button.setAttribute("aria-label", msg(label));
+  if (shortcut) button.setAttribute("aria-description", shortcut);
   button.replaceChildren(icon(path));
   return button;
 }
@@ -56,78 +57,70 @@ export function createMaskToolbar(actions: {
   bar.setAttribute("role", "group");
   bar.setAttribute("aria-label", msg("maskTitle"));
 
-  const header = part("header");
-  const count = part("count");
-  count.setAttribute("role", "status");
-  const undo = iconButton("maskUndo", "M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2",
-    actions.undo, mac ? "⌘Z" : "Ctrl+Z");
-  const redo = iconButton("maskRedo", "M15 5l6 6-6 6m6-6H10a6 6 0 0 0-6 6v2",
-    actions.redo, mac ? "⇧⌘Z" : "Ctrl+Shift+Z");
-  const reset = iconButton("maskReset", "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7", actions.reset);
-  reset.className = "crop-mask-reset";
-  reset.append(part("reset-label", msg("maskReset")));
-  const dock = iconButton("maskMove", "M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5",
-    () => bar.classList.toggle("crop-mask-top"));
-  const discard = iconButton("maskDiscard", "M6 6l12 12M6 18 18 6", () => actions.finish(true), "Esc");
-  header.append(part("title", msg("maskTitle")), count, undo, redo, reset, part("divider"), dock, discard);
-
   const choices = part("choices");
+  const settings = part("settings");
+  const slider = part("slider");
+  const value = part("value");
   const strength = document.createElement("input");
   strength.type = "range";
   strength.min = "3";
   strength.max = "24";
   strength.value = "8";
   strength.setAttribute("aria-label", msg("maskStrength"));
-  const value = part("value");
-  const slider = part("slider");
-  slider.append(msg("maskStrength"), strength, value);
+  strength.setAttribute("aria-description", msg("maskNext"));
+  slider.dataset.tip = msg("maskStrength") + " · " + msg("maskNext");
+  slider.append(strength, value);
+
   const colors = part("colors");
   let color: "#000000" | "#ffffff" = "#000000";
   for (const swatch of ["#000000", "#ffffff"] as const) {
-    const button = maskButton(swatch === "#000000" ? "maskBlack" : "maskWhite", () => {
+    const label = swatch === "#000000" ? "maskBlack" : "maskWhite";
+    const button = maskButton(label, () => {
       color = swatch;
       choose("solid");
     });
+    button.setAttribute("aria-label", msg(label));
+    button.setAttribute("aria-description", msg("maskNext"));
+    button.dataset.tip = msg(label) + " · " + msg("maskNext");
+    button.textContent = "";
     button.style.setProperty("--swatch", swatch);
     button.dataset.color = swatch;
     colors.append(button);
   }
 
-  for (const [kind, label, detail] of tools) {
-    const button = maskButton(label, () => choose(kind));
-    button.dataset.kind = kind;
-    const sample = part("sample");
-    sample.setAttribute("aria-hidden", "true");
-    const text = part("label", msg(label));
-    text.append(part("detail", msg(detail)));
-    button.replaceChildren(sample, text);
+  const name = part("name");
+  settings.append(slider, colors, name);
+  for (const [tool, label, detail, path] of tools) {
+    const button = iconButton(label, path, () => choose(tool));
+    const domOnly = tool === "content" || tool === "element";
+    const hint = domOnly ? msg("maskDomHint", mac ? "Option" : "Alt") : msg("maskHint");
+    button.dataset.kind = tool;
+    button.dataset.tip = msg(label) + " · " + msg(detail);
+    button.setAttribute("aria-description", [msg(detail), hint, msg("maskRemove")].join(" "));
     choices.append(button);
   }
 
-  const hint = part("hint");
-  hint.setAttribute("role", "status");
-  const footer = part("footer");
-  const settings = part("settings");
-  const next = part("next", msg("maskNext"));
-  const done = maskButton("maskDone", () => actions.finish(false), "H");
+  const undo = iconButton("maskUndo", "M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2",
+    actions.undo, mac ? "⌘Z" : "Ctrl+Z");
+  const redo = iconButton("maskRedo", "M15 5l6 6-6 6m6-6H10a6 6 0 0 0-6 6v2",
+    actions.redo, mac ? "⇧⌘Z" : "Ctrl+Shift+Z");
+  const reset = iconButton("maskReset", "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7", actions.reset);
+  const dock = iconButton("maskMove", "M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5",
+    () => bar.classList.toggle("crop-mask-top"));
+  const discard = iconButton("maskDiscard", "M6 6l12 12M6 18 18 6", () => actions.finish(true), "Esc");
+  const done = iconButton("maskDone", "M4 12l5 5L20 6", () => actions.finish(false), "H");
   done.className = "crop-mask-done";
-  done.prepend(icon("M4 12l5 5L20 6"));
-  settings.append(slider, colors, next);
-  const help = part("help");
-  help.append(settings, hint);
-  footer.append(help, done);
-  bar.append(header, choices, footer);
+  const count = part("count");
+  count.setAttribute("role", "status");
+  done.append(count);
+  const controls = part("controls");
+  controls.append(undo, redo, reset, part("divider"), dock, discard, done);
+  const error = part("error");
+  error.setAttribute("role", "alert");
+  bar.append(choices, settings, controls, error);
 
   let kind: MaskStyle["kind"] = "blur";
-  let hasMasks = false;
-  let error: CropI18nMessageName | undefined;
-
-  function explain() {
-    const domOnly = kind === "content" || kind === "element";
-    const text = domOnly ? msg("maskDomHint", mac ? "Option" : "Alt") : msg("maskHint");
-    hint.classList.toggle("crop-mask-error", !!error);
-    hint.textContent = error ? msg(error) : text + (hasMasks ? " " + msg("maskRemove") : "");
-  }
+  let invalid = false;
 
   function choose(tool: MaskStyle["kind"]) {
     kind = tool;
@@ -140,15 +133,14 @@ export function createMaskToolbar(actions: {
     choices.style.setProperty("--solid", color);
     slider.hidden = tool !== "blur";
     colors.hidden = tool !== "solid";
-    settings.hidden = slider.hidden && colors.hidden;
-    if (error === "maskDragError") error = undefined;
-    explain();
+    name.hidden = !slider.hidden || !colors.hidden;
+    name.textContent = msg(tool === "content" ? "maskContent" : "maskElement");
+    if (!invalid) error.textContent = "";
   }
 
   function showRadius() {
-    value.textContent = strength.value + " px";
-    strength.setAttribute("aria-valuetext", value.textContent);
-    choices.style.setProperty("--sample-blur", (1 + Number(strength.value) / 8) + "px");
+    value.textContent = strength.value;
+    strength.setAttribute("aria-valuetext", strength.value + " px");
   }
   strength.oninput = showRadius;
   showRadius();
@@ -170,18 +162,20 @@ export function createMaskToolbar(actions: {
       return { kind };
     },
     warn(message: "maskChanged" | "maskDragError") {
-      if (error === "maskChanged" || error === message) return;
-      error = message;
-      explain();
+      if (invalid) return;
+      invalid = message === "maskChanged";
+      error.textContent = msg(message);
     },
-    update(total: number, canUndo: boolean, canRedo: boolean, invalid: boolean) {
+    update(total: number, canUndo: boolean, canRedo: boolean, changed: boolean) {
       undo.disabled = !canUndo;
       redo.disabled = !canRedo;
       reset.disabled = !total;
-      count.textContent = msg("maskCount", String(total));
-      hasMasks = total > 0;
-      error = invalid ? "maskChanged" : undefined;
-      explain();
+      count.textContent = total ? String(total) : "";
+      count.setAttribute("aria-label", msg("maskCount", String(total)));
+      done.dataset.tip = msg("actionTitleWithShortcut", [msg("maskDone"), "H"]) +
+        (total ? " · " + msg("maskCount", String(total)) : "");
+      invalid = changed;
+      error.textContent = changed ? msg("maskChanged") : "";
     }
   };
 }
